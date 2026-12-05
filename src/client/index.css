@@ -160,7 +160,6 @@ nav button.active {
 .machine-label,
 .machine-bottom,
 .board-foot,
-.bot-art span,
 .hud label {
   font-family: ui-monospace, monospace;
   font-size: 10px;
@@ -224,56 +223,6 @@ h1 b {
   width: 19px;
   height: 19px;
 }
-.mission p {
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 12px 15px;
-}
-.bot-art {
-  position: relative;
-  margin: 0 13px 13px;
-  border: var(--border);
-  border-radius: 5px;
-  overflow: hidden;
-  background: #ccb4e7;
-}
-.bot-art img {
-  display: block;
-  width: 100%;
-  height: clamp(93px, 20vh, 178px);
-  object-fit: cover;
-  object-position: center 48%;
-}
-.bot-art span {
-  position: absolute;
-  bottom: 5px;
-  left: 6px;
-  font-size: 8px;
-  background: var(--cream);
-  border: 1px solid;
-  padding: 2px 4px;
-}
-.key > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 11px;
-  gap: 10px 3px;
-}
-.key > div > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-}
-.key-icon {
-  display: grid;
-  place-items: center;
-  border: 1.5px solid;
-  border-radius: 4px;
-  width: 23px;
-  height: 23px;
-}
 .source {
   --tile: #ffca44;
 }
@@ -285,9 +234,6 @@ h1 b {
 }
 .hazard {
   --tile: #ed929d;
-}
-.key-icon {
-  background: var(--tile);
 }
 .center {
   gap: 10px;
