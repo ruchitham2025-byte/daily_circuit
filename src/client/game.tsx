@@ -18,7 +18,6 @@ import {
   RotateCcw,
   Lightbulb,
   SlidersHorizontal,
-  ClipboardList,
   CircleHelp,
   Radio,
   Target,
@@ -84,12 +83,6 @@ const campaignChapters = [
   { id: 3, title: 'III · Live Wires', description: 'Master the board · Sectors 21–30' },
   { id: 4, title: 'IV · Deep Circuit', description: 'Route under pressure · Sectors 31–40' },
   { id: 5, title: 'V · Grid Architect', description: 'Build the final network · Sectors 41–50' },
-] as const;
-const boardKeyItems = [
-  { kind: 'source', label: 'Core' },
-  { kind: 'target', label: 'Receiver' },
-  { kind: 'booster', label: 'Booster' },
-  { kind: 'hazard', label: 'Hazard' },
 ] as const;
 const quips = {
   idle: [
@@ -850,39 +843,6 @@ function Workbench({
           </div>
         </div>
         <div className="desk">
-          <aside className="left">
-            <section className="card mission">
-              <h2>
-                <ClipboardList /> Mission brief
-              </h2>
-              <p>
-                Route power from the <strong>Core</strong> to every{' '}
-                <strong>Receiver.</strong> Keep your cost low for an S rank.
-              </p>
-              <div className="bot-art">
-                <img
-                  src="/bench-bot.png"
-                  alt="A yellow robot soldering at the workbench"
-                />
-                <span>FIG. 01 / SPARK</span>
-              </div>
-            </section>
-            <section className="card key">
-              <h2>
-                <BookOpen /> Board key
-              </h2>
-              <div>
-                {boardKeyItems.map(({ kind, label }) => (
-                  <span key={kind}>
-                    <b className={`key-icon ${kind}`}>
-                      <Device kind={kind} />
-                    </b>
-                    {label}
-                  </span>
-                ))}
-              </div>
-            </section>
-          </aside>
           <section className="center" aria-label="Circuit board">
             <div className="hud">
               <div>
@@ -936,7 +896,7 @@ function Workbench({
               )}
             </div>
           </section>
-          <aside className="right">
+          <div className="tray-stack">
             <section className="card tray">
               <h2>
                 <SlidersHorizontal /> Parts tray
@@ -986,7 +946,7 @@ function Workbench({
                 <Lightbulb /> Hint <b>+5</b>
               </button>
             </div>
-          </aside>
+          </div>
         </div>
         <footer aria-live="polite">
           <MousePointer2 />

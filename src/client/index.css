@@ -381,6 +381,7 @@ h1 b {
   border: 2px solid var(--ink);
   border-radius: 6px;
   box-shadow: 0 2px #d0b9e3;
+  touch-action: none;
 }
 .socket {
   position: relative;
@@ -2359,33 +2360,29 @@ main {
   white-space: nowrap;
 }
 .desk {
-  --board: 440px;
-  display: grid;
+  display: flex;
   width: 100%;
+  max-width: 520px;
   min-height: 0;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(44vw, 480px)) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  flex-direction: column;
   align-items: stretch;
-  gap: clamp(12px, 1.5vw, 22px);
+  gap: clamp(4px, 0.9vh, 9px);
   margin: 0 auto;
-}
-.left,
-.right,
-.center {
-  min-width: 0;
-  min-height: 0;
-}
-.left,
-.right {
-  align-content: start;
-  gap: 10px;
 }
 .center {
   display: grid;
+  min-width: 0;
+  min-height: 0;
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   align-content: stretch;
   gap: clamp(4px, 0.9vh, 9px);
+}
+.tray-stack {
+  display: grid;
+  min-width: 0;
+  flex: none;
+  gap: 6px;
 }
 .board-slot {
   display: grid;
@@ -2397,7 +2394,7 @@ main {
 }
 .chassis {
   display: grid;
-  width: min(100%, 440px, 100cqw, 100cqh);
+  width: min(100%, 100cqw, 100cqh);
   max-height: 100%;
   min-height: 0;
   grid-template-rows: 18px minmax(0, 1fr) 18px;
@@ -2951,19 +2948,6 @@ dialog {
 }
 @media (max-width: 900px) {
   .desk {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 5px;
-    align-items: stretch;
-  }
-  .left {
-    display: none;
-  }
-  .center {
-    width: 100%;
-  }
-  .right {
-    width: 100%;
     gap: 5px;
   }
   .chassis {
