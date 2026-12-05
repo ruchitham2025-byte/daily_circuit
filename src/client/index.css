@@ -377,6 +377,7 @@ h1 b {
 }
 .module small {
   font: 800 clamp(7px, 1.2vh, 11px) monospace;
+  font-size: var(--vfont, 9px);
 }
 .source .module svg {
   fill: currentColor;
@@ -1431,8 +1432,6 @@ textarea {
     background: #fff0bd;
   }
   .chassis {
-    width: min(calc(100vw - 16px), calc(100dvh - 305px), 420px);
-    max-height: 100%;
     justify-self: center;
     align-self: center;
     padding: 0 9px;
@@ -2213,6 +2212,7 @@ main {
   min-height: 0;
   aspect-ratio: 1;
   align-self: center;
+  gap: var(--gap, 3px);
 }
 .machine-label {
   min-width: 0;

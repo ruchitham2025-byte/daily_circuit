@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import type { CSSProperties } from 'react';
 import type { Placement, PuzzleEvaluation } from './rules';
 import type { DailyLevel } from './puzzles';
 import { Part, Device } from './parts';
@@ -15,6 +16,16 @@ export function Board({
   onCell: (i: number) => void;
 }) {
   const activePointer = useRef<{ id: number; lastCell: number } | null>(null);
+
+  const cellFromPoint = (container: HTMLElement, clientX: number, clientY: number) => {
+    const rect = container.getBoundingClientRect();
+    const col = Math.floor(((clientX - rect.left) / rect.width) * level.size);
+    const row = Math.floor(((clientY - rect.top) / rect.height) * level.size);
+    if (col < 0 || row < 0 || col >= level.size || row >= level.size) return -1;
+    const index = row * level.size + col;
+    return index >= 0 && index < grid.length ? index : -1;
+  };
+
   return (
     <div className="chassis">
       <div className="machine-label">
@@ -27,10 +38,34 @@ export function Board({
         style={{
           gridTemplateColumns: `repeat(${level.size},minmax(0,1fr))`,
           gridTemplateRows: `repeat(${level.size},minmax(0,1fr))`,
+          '--gap': `${Math.max(2, Math.round(9 - level.size * 0.7))}px`,
+          '--vfont': `${Math.max(6, Math.min(11, Math.round(34 / level.size)))}px`,
+        } as CSSProperties}
+        onPointerDown={(event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          const target = event.target instanceof HTMLElement ? event.target : null;
+          const cell = target?.closest<HTMLElement>('[data-cell]');
+          if (!cell) return;
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          const index = Number(cell.dataset['cell']);
+          activePointer.current = { id: event.pointerId, lastCell: index };
+          onCell(index);
+        }}
+        onPointerMove={(event) => {
+          const pointer = activePointer.current;
+          if (!pointer || pointer.id !== event.pointerId) return;
+          const index = cellFromPoint(event.currentTarget, event.clientX, event.clientY);
+          if (index < 0 || index === pointer.lastCell) return;
+          pointer.lastCell = index;
+          onCell(index);
         }}
         onPointerUp={(event) => {
           if (activePointer.current?.id === event.pointerId) {
             activePointer.current = null;
+          }
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
           }
         }}
         onPointerCancel={() => {
@@ -44,18 +79,6 @@ export function Board({
             <button
               key={i}
               data-cell={i}
-              onPointerDown={(event) => {
-                if (!event.isPrimary || event.button !== 0) return;
-                event.preventDefault();
-                activePointer.current = { id: event.pointerId, lastCell: i };
-                onCell(i);
-              }}
-              onPointerEnter={(event) => {
-                const pointer = activePointer.current;
-                if (!pointer || pointer.id !== event.pointerId || pointer.lastCell === i) return;
-                pointer.lastCell = i;
-                onCell(i);
-              }}
               onClick={(event) => {
                 if (event.detail === 0) onCell(i);
               }}
