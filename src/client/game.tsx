@@ -58,7 +58,7 @@ import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
 import './index.css';
 const pad = (v: number) => String(v).padStart(2, '0');
-const DAILY_LAUNCH_DAY = Date.UTC(2026, 10, 23);
+const DAILY_LAUNCH_DAY = Date.UTC(2026, 11, 6);
 const dailyChallengeNumber = (date: Date): number => {
   const dateAtUtcMidnight = Date.UTC(
     date.getUTCFullYear(),

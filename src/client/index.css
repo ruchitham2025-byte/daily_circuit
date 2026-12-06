@@ -1447,8 +1447,6 @@ textarea {
     height: 7px;
   }
   .sockets {
-    width: 100%;
-    gap: 2px;
     padding: 3px;
     touch-action: none;
     user-select: none;
@@ -2200,17 +2198,20 @@ main {
 }
 .chassis {
   display: grid;
-  width: min(100%, 100cqw, 100cqh);
-  max-height: 100%;
+  width: auto;
+  max-width: 100%;
   min-height: 0;
   grid-template-rows: 18px minmax(0, 1fr) 18px;
+  justify-self: center;
   align-self: center;
   padding: 0 12px;
 }
 .sockets {
-  width: 100%;
+  width: min(calc(100cqw - 32px), calc(100cqh - 50px));
+  min-width: 0;
   min-height: 0;
   aspect-ratio: 1;
+  justify-self: center;
   align-self: center;
   gap: var(--gap, 3px);
 }
