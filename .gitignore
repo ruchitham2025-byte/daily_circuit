@@ -7,3 +7,9 @@ dist
 errors.txt
 v0-client-code.txt
 
+
+.bolt/
+*.zip
+errors.txt
+v0-client-code.txt
+
