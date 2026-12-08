@@ -1,0 +1,20 @@
+﻿{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/types/server",
+    "tsBuildInfoFile": "../dist/types/server/tsconfig.tsbuildinfo",
+    "customConditions": [],
+    "types": ["node"],
+    "exactOptionalPropertyTypes": false,
+    "rootDir": "../src",
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["../src/server/**/*", "../src/client/puzzles.ts", "../src/client/campaignSolver.ts", "../src/client/rules.ts", "../src/client/solver.ts", "../src/client/generator.ts", "../src/client/sectors.json"],
+  "exclude": [],
+  "references": [
+    {
+      "path": "./tsconfig.shared.json"
+    }
+  ]
+}
+

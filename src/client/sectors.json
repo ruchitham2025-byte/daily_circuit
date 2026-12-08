@@ -1,0 +1,2774 @@
+[
+  {
+    "id": 1,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · First Spark",
+    "date": "SECTOR 01",
+    "targetCost": 10,
+    "difficulty": "TIER 1",
+    "labNote": "One tile costs one volt; bridge this gap with a straight trace.",
+    "size": 5,
+    "source": 6,
+    "targets": [
+      {
+        "index": 8,
+        "voltage": 3
+      }
+    ],
+    "boosters": [],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 2,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Down the Rail",
+    "date": "SECTOR 02",
+    "targetCost": 10,
+    "difficulty": "TIER 1",
+    "labNote": "Each tile drops a volt; count the steps to the receiver.",
+    "size": 5,
+    "source": 2,
+    "targets": [
+      {
+        "index": 12,
+        "voltage": 3
+      }
+    ],
+    "boosters": [],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 3,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Last Safe Volt",
+    "date": "SECTOR 03",
+    "targetCost": 30,
+    "difficulty": "TIER 1",
+    "labNote": "Follow the rail carefully; the receiver needs the last volt.",
+    "size": 5,
+    "source": 10,
+    "targets": [
+      {
+        "index": 14,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 4,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Around the Block",
+    "date": "SECTOR 04",
+    "targetCost": 40,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 5,
+    "source": 2,
+    "targets": [
+      {
+        "index": 0,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      1
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 5,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Long Lead",
+    "date": "SECTOR 05",
+    "targetCost": 40,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 5,
+    "source": 1,
+    "targets": [
+      {
+        "index": 3,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      2
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 6,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Lateral Move",
+    "date": "SECTOR 06",
+    "targetCost": 20,
+    "difficulty": "TIER 1",
+    "labNote": "Two nearby loads can each use a short, clean trace.",
+    "size": 6,
+    "source": 14,
+    "targets": [
+      {
+        "index": 12,
+        "voltage": 3
+      },
+      {
+        "index": 16,
+        "voltage": 3
+      }
+    ],
+    "boosters": [],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 7,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Three-Link",
+    "date": "SECTOR 07",
+    "targetCost": 20,
+    "difficulty": "TIER 1",
+    "labNote": "Place one short trace for each receiver.",
+    "size": 6,
+    "source": 7,
+    "targets": [
+      {
+        "index": 19,
+        "voltage": 3
+      },
+      {
+        "index": 9,
+        "voltage": 3
+      }
+    ],
+    "boosters": [],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 8,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Blind Corner",
+    "date": "SECTOR 08",
+    "targetCost": 50,
+    "difficulty": "TIER 1",
+    "labNote": "One blocked socket makes the left route lose extra voltage.",
+    "size": 6,
+    "source": 14,
+    "targets": [
+      {
+        "index": 12,
+        "voltage": 1
+      },
+      {
+        "index": 16,
+        "voltage": 3
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      13
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 9,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Dogleg",
+    "date": "SECTOR 09",
+    "targetCost": 50,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 6,
+    "source": 10,
+    "targets": [
+      {
+        "index": 8,
+        "voltage": 1
+      },
+      {
+        "index": 22,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      6,
+      9
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 10,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Last Volt",
+    "date": "SECTOR 10",
+    "targetCost": 50,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 6,
+    "source": 9,
+    "targets": [
+      {
+        "index": 21,
+        "voltage": 1
+      },
+      {
+        "index": 7,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      28,
+      8
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 11,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Slow Burn",
+    "date": "SECTOR 11",
+    "targetCost": 50,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 6,
+    "source": 23,
+    "targets": [
+      {
+        "index": 35,
+        "voltage": 1
+      },
+      {
+        "index": 11,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      31,
+      29
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 12,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Copper Trail",
+    "date": "SECTOR 12",
+    "targetCost": 50,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 6,
+    "source": 10,
+    "targets": [
+      {
+        "index": 22,
+        "voltage": 1
+      },
+      {
+        "index": 8,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      9,
+      29
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 13,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Split Junction",
+    "date": "SECTOR 13",
+    "targetCost": 50,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 6,
+    "source": 16,
+    "targets": [
+      {
+        "index": 28,
+        "voltage": 1
+      },
+      {
+        "index": 4,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      10,
+      6
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 14,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · North Loop",
+    "date": "SECTOR 14",
+    "targetCost": 55,
+    "difficulty": "TIER 1",
+    "labNote": "Ohm's Law: long traces lose voltage.",
+    "size": 6,
+    "source": 13,
+    "targets": [
+      {
+        "index": 1,
+        "voltage": 1
+      },
+      {
+        "index": 20,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      7,
+      14
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 15,
+    "mode": "campaign",
+    "title": "Voltage Drop & Line Loss · Spark's Spiral",
+    "date": "SECTOR 15",
+    "targetCost": 40,
+    "difficulty": "TIER 1",
+    "labNote": "Spark's spiral leaves just enough voltage for the final receiver.",
+    "size": 7,
+    "source": 24,
+    "targets": [
+      {
+        "index": 26,
+        "voltage": 1
+      }
+    ],
+    "boosters": [],
+    "walls": [
+      25,
+      23,
+      31,
+      32,
+      33,
+      10,
+      16,
+      30
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 16,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Relay Station",
+    "date": "SECTOR 16",
+    "targetCost": 30,
+    "difficulty": "TIER 2",
+    "labNote": "A repeater restores 5V when a long rail would fade out.",
+    "size": 6,
+    "source": 0,
+    "targets": [
+      {
+        "index": 5,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      3
+    ],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 17,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Vertical Relay",
+    "date": "SECTOR 17",
+    "targetCost": 30,
+    "difficulty": "TIER 2",
+    "labNote": "Route through the repeater before the receiver loses power.",
+    "size": 6,
+    "source": 0,
+    "targets": [
+      {
+        "index": 30,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      12
+    ],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 18,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Return Signal",
+    "date": "SECTOR 18",
+    "targetCost": 20,
+    "difficulty": "TIER 2",
+    "labNote": "The booster resets voltage; place it on the long rail.",
+    "size": 6,
+    "source": 6,
+    "targets": [
+      {
+        "index": 30,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      18
+    ],
+    "walls": [],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 19,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Outpost",
+    "date": "SECTOR 19",
+    "targetCost": 70,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 32,
+    "targets": [
+      {
+        "index": 17,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      9
+    ],
+    "walls": [
+      4,
+      30
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 20,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Over the Ridge",
+    "date": "SECTOR 20",
+    "targetCost": 70,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 12,
+    "targets": [
+      {
+        "index": 28,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      32
+    ],
+    "walls": [
+      27,
+      20
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 21,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Twin Loads",
+    "date": "SECTOR 21",
+    "targetCost": 85,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 29,
+    "targets": [
+      {
+        "index": 2,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      11
+    ],
+    "walls": [
+      27,
+      23,
+      31
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 22,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Cascade",
+    "date": "SECTOR 22",
+    "targetCost": 70,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 29,
+    "targets": [
+      {
+        "index": 18,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      32
+    ],
+    "walls": [
+      22,
+      7,
+      14
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 23,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Parallel Feed",
+    "date": "SECTOR 23",
+    "targetCost": 75,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 2,
+    "targets": [
+      {
+        "index": 31,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      27
+    ],
+    "walls": [
+      9,
+      16,
+      20
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 24,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Sidecar",
+    "date": "SECTOR 24",
+    "targetCost": 80,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 21,
+    "targets": [
+      {
+        "index": 31,
+        "voltage": 2
+      },
+      {
+        "index": 35,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      13,
+      17
+    ],
+    "walls": [
+      23,
+      22,
+      9
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 25,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Double Duty",
+    "date": "SECTOR 25",
+    "targetCost": 75,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 17,
+    "targets": [
+      {
+        "index": 34,
+        "voltage": 1
+      },
+      {
+        "index": 6,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      10,
+      24
+    ],
+    "walls": [
+      19,
+      14,
+      13
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 26,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Recharge Ridge",
+    "date": "SECTOR 26",
+    "targetCost": 105,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 23,
+    "targets": [
+      {
+        "index": 18,
+        "voltage": 2
+      },
+      {
+        "index": 21,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      13,
+      4
+    ],
+    "walls": [
+      15,
+      31,
+      20,
+      12
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 27,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Twin Boost",
+    "date": "SECTOR 27",
+    "targetCost": 95,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 7,
+    "targets": [
+      {
+        "index": 32,
+        "voltage": 1
+      },
+      {
+        "index": 17,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      5,
+      35
+    ],
+    "walls": [
+      19,
+      15,
+      28,
+      0
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 28,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Long Haul",
+    "date": "SECTOR 28",
+    "targetCost": 80,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 13,
+    "targets": [
+      {
+        "index": 33,
+        "voltage": 4
+      },
+      {
+        "index": 17,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      11,
+      27
+    ],
+    "walls": [
+      23,
+      16,
+      15,
+      14
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 29,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Charge Relay",
+    "date": "SECTOR 29",
+    "targetCost": 85,
+    "difficulty": "TIER 2",
+    "labNote": "Boosters restore fading power rails.",
+    "size": 6,
+    "source": 17,
+    "targets": [
+      {
+        "index": 30,
+        "voltage": 1
+      },
+      {
+        "index": 14,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      5,
+      34
+    ],
+    "walls": [
+      10,
+      26,
+      28,
+      8
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 30,
+    "mode": "campaign",
+    "title": "Active Repeaters & Power Rails · Spark's Relay Spiral",
+    "date": "SECTOR 30",
+    "targetCost": 50,
+    "difficulty": "TIER 2",
+    "labNote": "Spark's relay spiral restores power before the final stretch.",
+    "size": 7,
+    "source": 24,
+    "targets": [
+      {
+        "index": 34,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      19
+    ],
+    "walls": [
+      25,
+      32,
+      27,
+      20,
+      13
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 31,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Red Herring",
+    "date": "SECTOR 31",
+    "targetCost": 95,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 6,
+    "source": 0,
+    "targets": [
+      {
+        "index": 29,
+        "voltage": 1
+      },
+      {
+        "index": 20,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      15
+    ],
+    "walls": [
+      18,
+      33,
+      16
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 32,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · False Alley",
+    "date": "SECTOR 32",
+    "targetCost": 115,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 6,
+    "source": 13,
+    "targets": [
+      {
+        "index": 3,
+        "voltage": 1
+      },
+      {
+        "index": 29,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      15
+    ],
+    "walls": [
+      9,
+      2,
+      14
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 33,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Tripwire",
+    "date": "SECTOR 33",
+    "targetCost": 95,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 6,
+    "source": 32,
+    "targets": [
+      {
+        "index": 16,
+        "voltage": 1
+      },
+      {
+        "index": 13,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      2
+    ],
+    "walls": [
+      30,
+      7,
+      3
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 34,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Close Quarters",
+    "date": "SECTOR 34",
+    "targetCost": 110,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 6,
+    "source": 5,
+    "targets": [
+      {
+        "index": 33,
+        "voltage": 1
+      },
+      {
+        "index": 13,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      16
+    ],
+    "walls": [
+      34,
+      10,
+      11
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 35,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Firewall",
+    "date": "SECTOR 35",
+    "targetCost": 105,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 6,
+    "source": 6,
+    "targets": [
+      {
+        "index": 4,
+        "voltage": 1
+      },
+      {
+        "index": 35,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      21
+    ],
+    "walls": [
+      30,
+      32,
+      18,
+      16
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 36,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Hot Lane",
+    "date": "SECTOR 36",
+    "targetCost": 105,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 5,
+    "targets": [
+      {
+        "index": 39,
+        "voltage": 1
+      },
+      {
+        "index": 36,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      24
+    ],
+    "walls": [
+      31,
+      27,
+      30,
+      46
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 37,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Live Edge",
+    "date": "SECTOR 37",
+    "targetCost": 110,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 34,
+    "targets": [
+      {
+        "index": 43,
+        "voltage": 1
+      },
+      {
+        "index": 1,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      23
+    ],
+    "walls": [
+      41,
+      9,
+      13,
+      26
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 38,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Hair Trigger",
+    "date": "SECTOR 38",
+    "targetCost": 105,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 14,
+    "targets": [
+      {
+        "index": 30,
+        "voltage": 1
+      },
+      {
+        "index": 27,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      11
+    ],
+    "walls": [
+      39,
+      43,
+      48,
+      8
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 39,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Dead Short",
+    "date": "SECTOR 39",
+    "targetCost": 105,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 48,
+    "targets": [
+      {
+        "index": 30,
+        "voltage": 2
+      },
+      {
+        "index": 6,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      34,
+      45
+    ],
+    "walls": [
+      35,
+      17,
+      41,
+      26,
+      14
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 40,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Safety Margin",
+    "date": "SECTOR 40",
+    "targetCost": 115,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 42,
+    "targets": [
+      {
+        "index": 13,
+        "voltage": 1
+      },
+      {
+        "index": 34,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      39,
+      25
+    ],
+    "walls": [
+      27,
+      48,
+      1,
+      24,
+      37
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 41,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · False Bridge",
+    "date": "SECTOR 41",
+    "targetCost": 120,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 8,
+    "targets": [
+      {
+        "index": 23,
+        "voltage": 2
+      },
+      {
+        "index": 38,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      19,
+      46
+    ],
+    "walls": [
+      0,
+      3,
+      6,
+      21,
+      15
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 42,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Hazard Weave",
+    "date": "SECTOR 42",
+    "targetCost": 105,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 14,
+    "targets": [
+      {
+        "index": 25,
+        "voltage": 2
+      },
+      {
+        "index": 6,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      20,
+      10
+    ],
+    "walls": [
+      34,
+      30,
+      29,
+      18,
+      37
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 43,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Forked Current",
+    "date": "SECTOR 43",
+    "targetCost": 110,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 27,
+    "targets": [
+      {
+        "index": 47,
+        "voltage": 3
+      },
+      {
+        "index": 28,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      39,
+      22
+    ],
+    "walls": [
+      8,
+      32,
+      33,
+      24,
+      4,
+      20
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 44,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Shared Lane",
+    "date": "SECTOR 44",
+    "targetCost": 120,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 36,
+    "targets": [
+      {
+        "index": 13,
+        "voltage": 1
+      },
+      {
+        "index": 1,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      17,
+      7
+    ],
+    "walls": [
+      5,
+      43,
+      3,
+      2,
+      32,
+      8
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 45,
+    "mode": "campaign",
+    "title": "Parallel Bus & Shared Trunks · Redline Run",
+    "date": "SECTOR 45",
+    "targetCost": 115,
+    "difficulty": "TIER 3",
+    "labNote": "Split near loads to share one bus.",
+    "size": 7,
+    "source": 34,
+    "targets": [
+      {
+        "index": 23,
+        "voltage": 3
+      },
+      {
+        "index": 36,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      15,
+      12
+    ],
+    "walls": [
+      8,
+      25,
+      28,
+      13,
+      48,
+      0
+    ],
+    "hazards": [],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 46,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Running on Empty",
+    "date": "SECTOR 46",
+    "targetCost": 130,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 8,
+    "targets": [
+      {
+        "index": 47,
+        "voltage": 1
+      },
+      {
+        "index": 36,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      3,
+      32
+    ],
+    "walls": [
+      7,
+      43,
+      38,
+      37,
+      19
+    ],
+    "hazards": [
+      17,
+      16,
+      22
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 47,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Thin Signal",
+    "date": "SECTOR 47",
+    "targetCost": 145,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 21,
+    "targets": [
+      {
+        "index": 31,
+        "voltage": 2
+      },
+      {
+        "index": 46,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      18,
+      41
+    ],
+    "walls": [
+      32,
+      27,
+      8,
+      23,
+      5
+    ],
+    "hazards": [
+      44,
+      1,
+      29
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 48,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Charge Reserve",
+    "date": "SECTOR 48",
+    "targetCost": 155,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 42,
+    "targets": [
+      {
+        "index": 13,
+        "voltage": 2
+      },
+      {
+        "index": 32,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      4,
+      15
+    ],
+    "walls": [
+      38,
+      31,
+      3,
+      35,
+      6
+    ],
+    "hazards": [
+      17,
+      26,
+      46
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 49,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Line Loss",
+    "date": "SECTOR 49",
+    "targetCost": 130,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 15,
+    "targets": [
+      {
+        "index": 36,
+        "voltage": 1
+      },
+      {
+        "index": 3,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      38,
+      12
+    ],
+    "walls": [
+      22,
+      27,
+      37,
+      46,
+      26
+    ],
+    "hazards": [
+      21,
+      30,
+      34
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 50,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Drop Zone",
+    "date": "SECTOR 50",
+    "targetCost": 150,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 27,
+    "targets": [
+      {
+        "index": 7,
+        "voltage": 1
+      },
+      {
+        "index": 3,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      23,
+      39
+    ],
+    "walls": [
+      21,
+      20,
+      1,
+      34,
+      48,
+      8
+    ],
+    "hazards": [
+      17,
+      11,
+      25
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 51,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Critical Load",
+    "date": "SECTOR 51",
+    "targetCost": 140,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 17,
+    "targets": [
+      {
+        "index": 47,
+        "voltage": 2
+      },
+      {
+        "index": 35,
+        "voltage": 1
+      },
+      {
+        "index": 3,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      31,
+      41
+    ],
+    "walls": [
+      13,
+      23,
+      24,
+      5,
+      28,
+      42
+    ],
+    "hazards": [
+      22,
+      37,
+      6
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 52,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Voltage Cliff",
+    "date": "SECTOR 52",
+    "targetCost": 150,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 21,
+    "targets": [
+      {
+        "index": 11,
+        "voltage": 2
+      },
+      {
+        "index": 33,
+        "voltage": 2
+      },
+      {
+        "index": 40,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      31,
+      20
+    ],
+    "walls": [
+      32,
+      3,
+      27,
+      25,
+      28,
+      23
+    ],
+    "hazards": [
+      9,
+      16,
+      42
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 53,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Faraday Run",
+    "date": "SECTOR 53",
+    "targetCost": 160,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 17,
+    "targets": [
+      {
+        "index": 8,
+        "voltage": 3
+      },
+      {
+        "index": 29,
+        "voltage": 1
+      },
+      {
+        "index": 34,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      12,
+      0
+    ],
+    "walls": [
+      42,
+      36,
+      28,
+      11,
+      16,
+      19
+    ],
+    "hazards": [
+      32,
+      21,
+      26
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 54,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · End of the Line",
+    "date": "SECTOR 54",
+    "targetCost": 135,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 10,
+    "targets": [
+      {
+        "index": 14,
+        "voltage": 1
+      },
+      {
+        "index": 46,
+        "voltage": 2
+      },
+      {
+        "index": 3,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      13,
+      40
+    ],
+    "walls": [
+      21,
+      24,
+      39,
+      17,
+      11,
+      29,
+      35
+    ],
+    "hazards": [
+      34,
+      8,
+      22,
+      23
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 55,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Brownout",
+    "date": "SECTOR 55",
+    "targetCost": 130,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 0,
+    "targets": [
+      {
+        "index": 26,
+        "voltage": 1
+      },
+      {
+        "index": 16,
+        "voltage": 2
+      },
+      {
+        "index": 39,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      21,
+      24
+    ],
+    "walls": [
+      34,
+      40,
+      35,
+      23,
+      17,
+      22,
+      18
+    ],
+    "hazards": [
+      5,
+      12,
+      6,
+      13
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 56,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · One-Way Street",
+    "date": "SECTOR 56",
+    "targetCost": 130,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 35,
+    "targets": [
+      {
+        "index": 28,
+        "voltage": 2
+      },
+      {
+        "index": 45,
+        "voltage": 1
+      },
+      {
+        "index": 27,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      8,
+      18
+    ],
+    "walls": [
+      32,
+      23,
+      5,
+      47,
+      9,
+      46,
+      22
+    ],
+    "hazards": [
+      31,
+      39,
+      48,
+      24
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 57,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Reverse Proof",
+    "date": "SECTOR 57",
+    "targetCost": 145,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 26,
+    "targets": [
+      {
+        "index": 36,
+        "voltage": 2
+      },
+      {
+        "index": 21,
+        "voltage": 2
+      },
+      {
+        "index": 10,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      23,
+      1
+    ],
+    "walls": [
+      14,
+      28,
+      17,
+      9,
+      25,
+      6,
+      18
+    ],
+    "hazards": [
+      39,
+      40,
+      12,
+      42
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 58,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Gatekeeper",
+    "date": "SECTOR 58",
+    "targetCost": 135,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 18,
+    "targets": [
+      {
+        "index": 9,
+        "voltage": 1
+      },
+      {
+        "index": 44,
+        "voltage": 2
+      },
+      {
+        "index": 20,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      37,
+      5
+    ],
+    "walls": [
+      19,
+      48,
+      46,
+      24,
+      6,
+      28,
+      35,
+      11
+    ],
+    "hazards": [
+      26,
+      1,
+      47,
+      39
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 59,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Diode Chain",
+    "date": "SECTOR 59",
+    "targetCost": 130,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 5,
+    "targets": [
+      {
+        "index": 40,
+        "voltage": 1
+      },
+      {
+        "index": 15,
+        "voltage": 1
+      },
+      {
+        "index": 7,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      24,
+      2
+    ],
+    "walls": [
+      23,
+      27,
+      14,
+      1,
+      13,
+      22,
+      6,
+      33
+    ],
+    "hazards": [
+      35,
+      20,
+      32,
+      10
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 60,
+    "mode": "campaign",
+    "title": "Fault Isolation & Clearance · Final Threshold",
+    "date": "SECTOR 60",
+    "targetCost": 145,
+    "difficulty": "TIER 4",
+    "labNote": "A live fault traps the direct route; take the safe detour.",
+    "size": 7,
+    "source": 26,
+    "targets": [
+      {
+        "index": 9,
+        "voltage": 3
+      },
+      {
+        "index": 34,
+        "voltage": 1
+      },
+      {
+        "index": 29,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      11,
+      45
+    ],
+    "walls": [
+      25,
+      38,
+      0,
+      28,
+      43,
+      40,
+      14,
+      30
+    ],
+    "hazards": [
+      15,
+      24,
+      13,
+      23
+    ],
+    "diodes": [],
+    "requiredParts": []
+  },
+  {
+    "id": 61,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Backbone",
+    "date": "SECTOR 61",
+    "targetCost": 140,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 7,
+    "source": 47,
+    "targets": [
+      {
+        "index": 27,
+        "voltage": 2
+      },
+      {
+        "index": 19,
+        "voltage": 2
+      },
+      {
+        "index": 10,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      2,
+      18
+    ],
+    "walls": [
+      31,
+      0,
+      5,
+      20,
+      21,
+      48
+    ],
+    "hazards": [
+      33,
+      7,
+      15,
+      41
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 62,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Three-Way Deal",
+    "date": "SECTOR 62",
+    "targetCost": 185,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 7,
+    "source": 0,
+    "targets": [
+      {
+        "index": 20,
+        "voltage": 2
+      },
+      {
+        "index": 28,
+        "voltage": 1
+      },
+      {
+        "index": 13,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      24,
+      5
+    ],
+    "walls": [
+      22,
+      10,
+      26,
+      36,
+      33,
+      7
+    ],
+    "hazards": [
+      37,
+      45,
+      8,
+      40
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 63,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Power Bargain",
+    "date": "SECTOR 63",
+    "targetCost": 140,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 7,
+    "source": 0,
+    "targets": [
+      {
+        "index": 31,
+        "voltage": 2
+      },
+      {
+        "index": 16,
+        "voltage": 3
+      },
+      {
+        "index": 13,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      18,
+      22
+    ],
+    "walls": [
+      10,
+      30,
+      38,
+      9,
+      33,
+      37
+    ],
+    "hazards": [
+      27,
+      40,
+      4,
+      39
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 64,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Tight Ledger",
+    "date": "SECTOR 64",
+    "targetCost": 140,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 7,
+    "source": 36,
+    "targets": [
+      {
+        "index": 34,
+        "voltage": 1
+      },
+      {
+        "index": 19,
+        "voltage": 1
+      },
+      {
+        "index": 9,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      33,
+      17
+    ],
+    "walls": [
+      40,
+      4,
+      0,
+      6,
+      15,
+      44,
+      32
+    ],
+    "hazards": [
+      1,
+      48,
+      42,
+      25
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 65,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Common Ground",
+    "date": "SECTOR 65",
+    "targetCost": 180,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 7,
+    "source": 33,
+    "targets": [
+      {
+        "index": 13,
+        "voltage": 1
+      },
+      {
+        "index": 43,
+        "voltage": 3
+      },
+      {
+        "index": 35,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      16,
+      36
+    ],
+    "walls": [
+      17,
+      11,
+      44,
+      40,
+      47,
+      0,
+      18
+    ],
+    "hazards": [
+      3,
+      5,
+      31,
+      39
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 66,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Mainline",
+    "date": "SECTOR 66",
+    "targetCost": 150,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 51,
+    "targets": [
+      {
+        "index": 4,
+        "voltage": 1
+      },
+      {
+        "index": 38,
+        "voltage": 3
+      },
+      {
+        "index": 39,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      19,
+      37
+    ],
+    "walls": [
+      46,
+      16,
+      11,
+      3,
+      57,
+      27,
+      23
+    ],
+    "hazards": [
+      28,
+      60,
+      56,
+      2,
+      33
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 67,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Shared Custody",
+    "date": "SECTOR 67",
+    "targetCost": 145,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 14,
+    "targets": [
+      {
+        "index": 18,
+        "voltage": 3
+      },
+      {
+        "index": 9,
+        "voltage": 1
+      },
+      {
+        "index": 6,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      36,
+      26
+    ],
+    "walls": [
+      25,
+      19,
+      56,
+      23,
+      48,
+      3,
+      34,
+      33
+    ],
+    "hazards": [
+      11,
+      20,
+      16,
+      63,
+      2
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 68,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Budget Braid",
+    "date": "SECTOR 68",
+    "targetCost": 165,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 59,
+    "targets": [
+      {
+        "index": 10,
+        "voltage": 2
+      },
+      {
+        "index": 4,
+        "voltage": 1
+      },
+      {
+        "index": 26,
+        "voltage": 2
+      }
+    ],
+    "boosters": [
+      37,
+      18
+    ],
+    "walls": [
+      17,
+      23,
+      60,
+      40,
+      44,
+      11,
+      47,
+      14
+    ],
+    "hazards": [
+      48,
+      13,
+      1,
+      43,
+      62
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 69,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · City Grid",
+    "date": "SECTOR 69",
+    "targetCost": 150,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 15,
+    "targets": [
+      {
+        "index": 36,
+        "voltage": 2
+      },
+      {
+        "index": 27,
+        "voltage": 1
+      },
+      {
+        "index": 11,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      46,
+      43
+    ],
+    "walls": [
+      14,
+      54,
+      57,
+      30,
+      21,
+      32,
+      61,
+      29
+    ],
+    "hazards": [
+      18,
+      50,
+      5,
+      13,
+      20
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 70,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Final Current",
+    "date": "SECTOR 70",
+    "targetCost": 185,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 34,
+    "targets": [
+      {
+        "index": 4,
+        "voltage": 1
+      },
+      {
+        "index": 6,
+        "voltage": 2
+      },
+      {
+        "index": 15,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      53,
+      13
+    ],
+    "walls": [
+      59,
+      3,
+      17,
+      19,
+      36,
+      39,
+      32,
+      54,
+      27
+    ],
+    "hazards": [
+      56,
+      50,
+      8,
+      62,
+      10
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 71,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Cross Current",
+    "date": "SECTOR 71",
+    "targetCost": 150,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 13,
+    "targets": [
+      {
+        "index": 54,
+        "voltage": 1
+      },
+      {
+        "index": 18,
+        "voltage": 3
+      },
+      {
+        "index": 25,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      38,
+      16,
+      35
+    ],
+    "walls": [
+      15,
+      60,
+      3,
+      51,
+      57,
+      8,
+      63,
+      33,
+      12
+    ],
+    "hazards": [
+      20,
+      29,
+      0,
+      44,
+      42,
+      49
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 72,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Bridgework",
+    "date": "SECTOR 72",
+    "targetCost": 165,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 30,
+    "targets": [
+      {
+        "index": 3,
+        "voltage": 1
+      },
+      {
+        "index": 34,
+        "voltage": 2
+      },
+      {
+        "index": 25,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      43,
+      32,
+      1
+    ],
+    "walls": [
+      38,
+      51,
+      13,
+      6,
+      23,
+      19,
+      60,
+      12,
+      39
+    ],
+    "hazards": [
+      58,
+      52,
+      27,
+      14,
+      21,
+      20
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 73,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Three-Branch Grid",
+    "date": "SECTOR 73",
+    "targetCost": 165,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 3,
+    "targets": [
+      {
+        "index": 45,
+        "voltage": 3
+      },
+      {
+        "index": 46,
+        "voltage": 1
+      },
+      {
+        "index": 55,
+        "voltage": 3
+      }
+    ],
+    "boosters": [
+      39,
+      15,
+      52
+    ],
+    "walls": [
+      40,
+      2,
+      54,
+      12,
+      10,
+      43,
+      16,
+      19,
+      62,
+      14
+    ],
+    "hazards": [
+      36,
+      59,
+      13,
+      28,
+      32,
+      33
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 74,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Conduit Commons",
+    "date": "SECTOR 74",
+    "targetCost": 165,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 59,
+    "targets": [
+      {
+        "index": 30,
+        "voltage": 3
+      },
+      {
+        "index": 39,
+        "voltage": 2
+      },
+      {
+        "index": 6,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      15,
+      36,
+      28
+    ],
+    "walls": [
+      1,
+      21,
+      48,
+      9,
+      20,
+      45,
+      11,
+      12,
+      0,
+      37
+    ],
+    "hazards": [
+      55,
+      52,
+      50,
+      57,
+      40,
+      61
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": 75,
+    "mode": "campaign",
+    "title": "PCB Architecture & Steiner Optimization · Master Grid",
+    "date": "SECTOR 75",
+    "targetCost": 180,
+    "difficulty": "TIER 5",
+    "labNote": "Bridge crossings; share trunks to save copper.",
+    "size": 8,
+    "source": 17,
+    "targets": [
+      {
+        "index": 40,
+        "voltage": 3
+      },
+      {
+        "index": 29,
+        "voltage": 3
+      },
+      {
+        "index": 21,
+        "voltage": 1
+      }
+    ],
+    "boosters": [
+      36,
+      33,
+      35
+    ],
+    "walls": [
+      62,
+      58,
+      31,
+      32,
+      34,
+      10,
+      45,
+      37,
+      9,
+      25
+    ],
+    "hazards": [
+      19,
+      15,
+      23,
+      46,
+      4,
+      1
+    ],
+    "diodes": [],
+    "requiredParts": [
+      3,
+      4
+    ]
+  }
+]

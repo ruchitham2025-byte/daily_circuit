@@ -1,0 +1,9 @@
+node_modules
+.DS_Store
+dist
+.env
+.bolt/
+*.zip
+errors.txt
+v0-client-code.txt
+
