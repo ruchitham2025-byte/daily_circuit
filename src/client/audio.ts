@@ -5,14 +5,20 @@ type Sound =
   | 'hazard'
   | 'hint'
   | 'win'
-  | 'laser';
+  | 'laser'
+  | 'error'
+  | 'power'
+  | 'rank'
+  | 'ui';
 
 let audioContext: AudioContext | undefined;
 let soundEnabled = true;
 
 try {
   if (typeof window !== 'undefined') {
-    const savedSoundSetting = window.sessionStorage.getItem('daily-circuit:sound-enabled');
+    const savedSoundSetting =
+      window.localStorage.getItem('daily-circuit:sound-enabled') ??
+      window.sessionStorage.getItem('daily-circuit:sound-enabled');
     if (savedSoundSetting !== null) {
       soundEnabled = savedSoundSetting === 'true';
     }
@@ -27,7 +33,7 @@ export const setSoundEnabled = (enabled: boolean): void => {
   soundEnabled = enabled;
   try {
     if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem('daily-circuit:sound-enabled', String(enabled));
+      window.localStorage.setItem('daily-circuit:sound-enabled', String(enabled));
     }
   } catch (error) {
     console.error('Unable to save sound setting:', error);
@@ -56,8 +62,12 @@ export const playSound = (sound: Sound): void => {
       receiver: { frequency: 880, duration: 0.13, type: 'sine' },
       hazard: { frequency: 145, duration: 0.22, type: 'sawtooth' },
       hint: { frequency: 720, duration: 0.1, type: 'triangle' },
-      win: { frequency: 523.25, duration: 0.48, type: 'triangle' },
+      win: { frequency: 523.25, duration: 0.24, type: 'triangle' },
       laser: { frequency: 880, duration: 0.16, type: 'sine' },
+      error: { frequency: 190, duration: 0.12, type: 'sawtooth' },
+      power: { frequency: 880, duration: 0.14, type: 'sine' },
+      rank: { frequency: 1046.5, duration: 0.2, type: 'triangle' },
+      ui: { frequency: 540, duration: 0.045, type: 'sine' },
     };
     const settings = soundSettings[sound];
 
@@ -68,7 +78,7 @@ export const playSound = (sound: Sound): void => {
         oscillator.type = settings.type;
         oscillator.frequency.setValueAtTime(frequency, now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.07, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + settings.duration);
         oscillator.connect(gain);
         gain.connect(context.destination);
@@ -81,7 +91,7 @@ export const playSound = (sound: Sound): void => {
       oscillator.type = settings.type;
       oscillator.frequency.setValueAtTime(settings.frequency, now);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.09, now + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + settings.duration);
       oscillator.connect(gain);
       gain.connect(context.destination);
@@ -105,3 +115,16 @@ export const playReceiverMet = (): void => playSound('receiver');
 export const playHazard = (): void => playSound('hazard');
 export const playHint = (): void => playSound('hint');
 export const playWin = (): void => playSound('win');
+
+export const triggerHaptic = (pattern: number | number[]): void => {
+  if (!soundEnabled || typeof window === 'undefined' || typeof navigator === 'undefined') return;
+  try {
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) return;
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
+  } catch (error) {
+    console.error('Unable to trigger puzzle haptic:', error);
+  }
+};

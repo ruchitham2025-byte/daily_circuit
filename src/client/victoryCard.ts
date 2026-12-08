@@ -1,5 +1,5 @@
 import type { Placement } from './rules';
-import type { DailyLevel } from './puzzles';
+import type { DailyLevel } from './puzzles.client';
 import { showToast } from '@devvit/web/client';
 
 type VictoryCardInput = {
@@ -33,7 +33,7 @@ export const saveVictoryCard = async ({
     mascot.onload = () => resolve();
     mascot.onerror = () => reject(new Error('Spark illustration could not be loaded'));
   });
-  mascot.src = '/bench-bot.png';
+  mascot.src = '/bench-bot.svg';
   await mascotLoaded;
 
   const drawPanel = (x: number, y: number, width: number, height: number, fill: string) => {
@@ -121,6 +121,8 @@ export const saveVictoryCard = async ({
             ? '#83d6ce'
             : placement.fixed === 'hazard'
               ? '#ed929d'
+                : placement.fixed === 'diode'
+                  ? '#efbd77'
               : placement.fixed === 'wall'
                 ? '#95899e'
                 : placement.type > 0 && voltages.has(index)
@@ -140,6 +142,8 @@ export const saveVictoryCard = async ({
             ? '+'
             : placement.fixed === 'hazard'
               ? '!'
+                : placement.fixed === 'diode'
+                  ? '→'
               : '';
     if (marker) {
       context.fillStyle = ink;

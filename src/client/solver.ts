@@ -19,6 +19,26 @@ type SearchContext = {
 };
 
 const SEARCH_TIME_LIMIT_MS = 2000;
+const oppositeDirection = (direction: number): number => (direction + 2) % 4;
+
+const componentAllowsFlow = (
+  type: number,
+  rotation: number,
+  incomingArm: number | null,
+  outgoingArm: number,
+  fixed: Placement['fixed']
+): boolean => {
+  if (fixed === 'diode') {
+    return (
+      incomingArm === rotation &&
+      outgoingArm === oppositeDirection(rotation)
+    );
+  }
+  if (type === 4 && incomingArm !== null) {
+    return outgoingArm === oppositeDirection(incomingArm);
+  }
+  return true;
+};
 
 export type SolverOptions = {
   timeLimitMs?: number;
@@ -31,7 +51,7 @@ export type SolverOutcome = {
   optimal: boolean;
 };
 
-const COMPONENT_OPTIONS = [1, 2, 3]
+const COMPONENT_OPTIONS = [1, 2, 3, 4]
   .flatMap((type) =>
     Array.from({ length: 4 }, (_, rotation) => ({ type, rotation }))
   )
@@ -130,7 +150,8 @@ const solveForcedTree = (puzzle: Puzzle): SolverOutcome | null => {
     if (
       index === puzzle.source ||
       puzzle.targets.some((target) => target.index === index) ||
-      puzzle.boosters.includes(index)
+      puzzle.boosters.includes(index) ||
+      puzzle.diodes?.some((diode) => diode.index === index)
     ) {
       continue;
     }
@@ -188,6 +209,10 @@ const createInitialPlacements = (
     }
     if (puzzle.boosters.includes(index)) {
       return { type: 4, rotation: 0, fixed: 'booster' };
+    }
+    const diode = puzzle.diodes?.find((candidate) => candidate.index === index);
+    if (diode) {
+      return { type: 5, rotation: diode.rotation, fixed: 'diode' };
     }
     if (puzzle.walls.includes(index)) {
       return { type: 0, rotation: 0, fixed: 'wall' };
@@ -365,7 +390,14 @@ export const solveDetailed = (
           : COMPONENT_OPTIONS
           .filter((component) =>
             component.arms.includes(direction.direction) &&
-            (incomingArm === null || component.arms.includes(incomingArm))
+            (incomingArm === null || component.arms.includes(incomingArm)) &&
+            componentAllowsFlow(
+              component.type,
+              component.rotation,
+              incomingArm,
+              direction.direction,
+              'none'
+            )
           )
           .map((component) => ({
             type: component.type,
@@ -376,6 +408,17 @@ export const solveDetailed = (
 
       for (const currentOption of currentOptions) {
         if (context.stopped) return;
+        if (
+          !componentAllowsFlow(
+            currentOption.type,
+            currentOption.rotation,
+            incomingArm,
+            direction.direction,
+            currentOption.fixed
+          )
+        ) {
+          continue;
+        }
         const nextPlacements = placements.slice();
         nextPlacements[currentIndex] = currentOption;
         const evaluation = evaluate(puzzle, nextPlacements);

@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -23,7 +25,6 @@ import {
   Target,
   Coins,
   X,
-  LockKeyhole,
   Check,
   MousePointer2,
   ChevronRight,
@@ -31,18 +32,23 @@ import {
 import {
   getDailyLevel,
   getCampaignLevels,
-  dailyLayout,
+  getChapterForLevel,
   type DailyLevel,
-} from './puzzles';
-import { evaluate, type Placement } from './rules';
-import { solve } from './solver';
+} from './puzzles.client';
+import { campaignBudget, clearanceFor, evaluate, type Placement } from './rules';
 import { Board } from './board';
+import { currentPathSteps } from './currentPath';
+import { motionDuration, prefersReducedMotion } from './motion';
 import { Part, Device } from './parts';
 import { names } from './rules';
-import { playSound, getSoundEnabled, setSoundEnabled } from './audio';
+import {
+  playSound,
+  getSoundEnabled,
+  setSoundEnabled,
+  triggerHaptic,
+} from './audio';
 import {
   getDailyState,
-  isPreviewMode,
   submitScore,
   subscribeDailyState,
 } from './dailyState';
@@ -52,13 +58,47 @@ import {
   getCampaignProgress,
   subscribeCampaignProgress,
 } from './campaignProgress';
-import { saveVictoryCard } from './victoryCard';
-import '@fontsource/barlow-condensed/800.css';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/700.css';
 import './index.css';
 const pad = (v: number) => String(v).padStart(2, '0');
-const DAILY_LAUNCH_DAY = Date.UTC(2026, 11, 6);
+const DAILY_LAUNCH_DAY = Date.UTC(2026, 11, 8);
+type CircuitGrade = 'S' | 'A' | 'B' | 'C';
+type SparkReactionKind = 'idle' | 'hint' | 'win' | 'fail' | 's-rank';
+type TileFeedbackAction = {
+  index: number;
+  kind: 'place' | 'rotate' | 'erase' | 'invalid';
+};
+type HintPlacement = { type: number; rotation: number };
+const isHintResponse = (
+  value: unknown,
+  expectedLength: number
+): value is { success: true; placements: HintPlacement[] } => {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('success' in value) ||
+    value.success !== true ||
+    !('placements' in value) ||
+    !Array.isArray(value.placements) ||
+    value.placements.length !== expectedLength
+  ) {
+    return false;
+  }
+  return value.placements.every(
+    (placement) =>
+      typeof placement === 'object' &&
+      placement !== null &&
+      'type' in placement &&
+      typeof placement.type === 'number' &&
+      Number.isSafeInteger(placement.type) &&
+      placement.type >= 0 &&
+      placement.type <= 5 &&
+      'rotation' in placement &&
+      typeof placement.rotation === 'number' &&
+      Number.isSafeInteger(placement.rotation) &&
+      placement.rotation >= 0 &&
+      placement.rotation <= 3
+  );
+};
 const dailyChallengeNumber = (date: Date): number => {
   const dateAtUtcMidnight = Date.UTC(
     date.getUTCFullYear(),
@@ -67,7 +107,11 @@ const dailyChallengeNumber = (date: Date): number => {
   );
   return Math.max(1, Math.floor((dateAtUtcMidnight - DAILY_LAUNCH_DAY) / 86400000) + 1);
 };
-const prices = [0, 10, 15, 25];
+const dailyDateLabel = (date: string): string => {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return `${parsed.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase()} ${pad(parsed.getUTCDate())}`;
+};
+const prices = [0, 10, 15, 25, 30];
 const gradeForCost = (cost: number, target: number): 'S' | 'A' | 'B' | 'C' =>
   cost <= target
     ? 'S'
@@ -77,13 +121,83 @@ const gradeForCost = (cost: number, target: number): 'S' | 'A' | 'B' | 'C' =>
         ? 'B'
         : 'C';
 const gradeOrder = { S: 0, A: 1, B: 2, C: 3 };
-const campaignChapters = [
-  { id: 1, title: 'I · First Current', description: 'Learn the flow · Sectors 01–10' },
-  { id: 2, title: 'II · Voltage Lab', description: 'Boost and branch · Sectors 11–20' },
-  { id: 3, title: 'III · Live Wires', description: 'Master the board · Sectors 21–30' },
-  { id: 4, title: 'IV · Deep Circuit', description: 'Route under pressure · Sectors 31–40' },
-  { id: 5, title: 'V · Grid Architect', description: 'Build the final network · Sectors 41–50' },
-] as const;
+const chapterDescriptions: Record<number, string> = {
+  1: "Ohm's Law · trace resistance · 01–15",
+  2: 'Boosters and power rails · 16–30',
+  3: 'Shared trunks and splitters · 31–45',
+  4: 'Hazard traps and safe detours · 46–60',
+  5: 'Bridge crossings and network cost · 61–75',
+};
+const CampaignScreens = lazy(async () => {
+  const module = await import('./campaignScreens');
+  return { default: module.CampaignScreens };
+});
+const seenChapterIntros = new Set<number>();
+const chapterIntroStorageKey = (chapterId: number) =>
+  `daily-circuit:chapter-intro:${chapterId}`;
+const hasSeenChapterIntro = (chapterId: number) => {
+  if (seenChapterIntros.has(chapterId)) return true;
+  try {
+    if (window.localStorage.getItem(chapterIntroStorageKey(chapterId)) === 'seen') {
+      seenChapterIntros.add(chapterId);
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+};
+const rememberChapterIntro = (chapterId: number) => {
+  seenChapterIntros.add(chapterId);
+  try {
+    window.localStorage.setItem(chapterIntroStorageKey(chapterId), 'seen');
+  } catch {
+    return;
+  }
+};
+const seenUnlockGlows = new Set<number>();
+const unlockGlowStorageKey = (levelId: number) =>
+  `daily-circuit:unlock-glow:${levelId}`;
+const hasSeenUnlockGlow = (levelId: number) => {
+  if (seenUnlockGlows.has(levelId)) return true;
+  try {
+    if (window.localStorage.getItem(unlockGlowStorageKey(levelId)) === 'seen') {
+      seenUnlockGlows.add(levelId);
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+};
+const rememberUnlockGlow = (levelId: number) => {
+  seenUnlockGlows.add(levelId);
+  try {
+    window.localStorage.setItem(unlockGlowStorageKey(levelId), 'seen');
+  } catch {
+    return;
+  }
+};
+const FIRST_TAP_GUIDE_KEY = 'daily-circuit:first-tap-sector-1';
+let hasSeenFirstTapGuideInMemory = false;
+const hasSeenFirstTapGuide = () => {
+  if (hasSeenFirstTapGuideInMemory) return true;
+  try {
+    hasSeenFirstTapGuideInMemory =
+      window.localStorage.getItem(FIRST_TAP_GUIDE_KEY) === 'seen';
+  } catch {
+    return false;
+  }
+  return hasSeenFirstTapGuideInMemory;
+};
+const rememberFirstTapGuide = () => {
+  hasSeenFirstTapGuideInMemory = true;
+  try {
+    window.localStorage.setItem(FIRST_TAP_GUIDE_KEY, 'seen');
+  } catch {
+    return;
+  }
+};
 const quips = {
   idle: [
     "Coffee's hot, soldering iron's hotter.",
@@ -195,7 +309,6 @@ const pickQuip = (lines: readonly string[], previous = ''): string => {
 const createCircuitShareText = (
   level: DailyLevel,
   grid: readonly Placement[],
-  voltages: ReadonlyMap<number, number>,
   grade: 'S' | 'A' | 'B' | 'C',
   cost: number,
   hints: number
@@ -203,14 +316,14 @@ const createCircuitShareText = (
   const rows = Array.from({ length: level.size }, (_, row) =>
     grid
       .slice(row * level.size, (row + 1) * level.size)
-      .map((placement, column) => {
-        const index = row * level.size + column;
+      .map((placement) => {
         if (placement.fixed === 'source') return '⚡';
         if (placement.fixed === 'target') return '🟩';
         if (placement.fixed === 'booster') return '🟦';
         if (placement.fixed === 'hazard') return '🟥';
+        if (placement.fixed === 'diode') return '➡️';
         if (placement.fixed === 'wall') return '⬛';
-        return voltages.has(index) ? '🟨' : '⬜';
+        return '⬜';
       })
       .join('')
   );
@@ -222,7 +335,7 @@ const createCircuitShareText = (
     `⚡ DAILY CIRCUIT ${title} ⚡\n` +
     `${grade} RANK · ${cost}/${level.targetCost} COST · ${hints} HINTS\n` +
     `${rows.join('\n')}\n` +
-    '⚡ Core  🟨 Powered wire  🟩 Receiver  🟦 Booster  🟥 Hazard  ⬛ Wall  ⬜ Empty'
+    '⚡ Core  🟩 Receiver  🟦 Booster  🟥 Hazard  ⬛ Wall  ⬜ Route hidden'
   );
 };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -230,7 +343,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isPlacement = (value: unknown): value is Placement =>
   isRecord(value) &&
   typeof value.type === 'number' &&
-  [0, 1, 2, 3].includes(value.type) &&
+  [0, 1, 2, 3, 4, 5].includes(value.type) &&
   typeof value.rotation === 'number' &&
   [0, 1, 2, 3].includes(value.rotation) &&
   (value.fixed === 'none' ||
@@ -238,10 +351,15 @@ const isPlacement = (value: unknown): value is Placement =>
     value.fixed === 'target' ||
     value.fixed === 'wall' ||
     value.fixed === 'booster' ||
-    value.fixed === 'hazard');
+    value.fixed === 'hazard' ||
+    value.fixed === 'diode');
 function initial(level: DailyLevel): Placement[] {
-  const grid = Array.from({ length: level.size ** 2 }, (_, i): Placement => ({
-    fixed:
+  const grid = Array.from({ length: level.size ** 2 }, (_, i): Placement => {
+    const diode = level.diodes?.find((candidate) => candidate.index === i);
+    return {
+      fixed: diode
+        ? 'diode'
+        :
       i === level.source
         ? 'source'
         : level.targets.some((t) => t.index === i)
@@ -253,9 +371,10 @@ function initial(level: DailyLevel): Placement[] {
               : level.boosters.includes(i)
                 ? 'booster'
                 : 'none',
-    type: 0,
-    rotation: 0,
-  }));
+      type: diode ? 5 : 0,
+      rotation: diode?.rotation ?? 0,
+    };
+  });
   return grid;
 }
 function load(level: DailyLevel, key: string) {
@@ -289,12 +408,18 @@ function load(level: DailyLevel, key: string) {
 }
 function Modal({
   title,
+  eyebrow,
   children,
   close,
+  className = '',
+  dismissOnTap = false,
 }: {
   title: string;
+  eyebrow: string;
   children: ReactNode;
   close: () => void;
+  className?: string;
+  dismissOnTap?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -303,17 +428,62 @@ function Modal({
     return () => d?.close();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      className={className}
+      onCancel={close}
+      onClick={dismissOnTap ? () => close() : undefined}
+      aria-modal="true"
+      aria-labelledby="dialog-title"
+    >
       <div className="dialog-head">
-        <span className="micro">DAILY CIRCUIT / FIELD MANUAL</span>
-        <button className="mini" onClick={close} aria-label="Close">
+        <span className="micro">DAILY CIRCUIT / {eyebrow}</span>
+        <button
+          className="mini"
+          onClick={(event) => {
+            playSound('ui');
+            if (dismissOnTap) event.stopPropagation();
+            close();
+          }}
+          aria-label="Close"
+        >
           <X />
         </button>
       </div>
-      <h2>{title}</h2>
+      <h2 id="dialog-title">{title}</h2>
       {children}
     </dialog>
   );
+}
+type CountUpKind = 'cost' | 'time' | 'number';
+const formatCountUp = (value: number, kind: CountUpKind) =>
+  kind === 'cost'
+    ? `$${value}`
+    : kind === 'time'
+      ? `${Math.floor(value / 60)}:${pad(value % 60)}`
+      : String(value);
+function CountUp({ value, kind }: { value: number; kind: CountUpKind }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const target = Math.max(0, Math.floor(value));
+    const duration = motionDuration('--motion-win-count', 520);
+    if (duration <= 0) {
+      element.textContent = formatCountUp(target, kind);
+      return;
+    }
+    const startedAt = performance.now();
+    let frame = 0;
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      element.textContent = formatCountUp(Math.floor(target * progress), kind);
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [kind, value]);
+  return <b ref={ref}>{formatCountUp(0, kind)}</b>;
 }
 function OpeningScreen({
   onPlay,
@@ -327,16 +497,25 @@ function OpeningScreen({
   onTelemetry: () => void;
 }) {
   const dailyLevel = getDailyLevel();
-  const [greeting, setGreeting] = useState(() => pickQuip(quips.idle));
+  const [greeting] = useState(() => pickQuip(quips.idle));
+  const greetingElement = useRef<HTMLDivElement>(null);
   const dailySnapshot = useSyncExternalStore(subscribeDailyState, () =>
     getDailyState(1)
   );
+  const firstRun =
+    dailySnapshot.status === 'ready' &&
+    dailySnapshot.data.playerStats.totalPuzzles === 0;
   useEffect(() => {
+    if (firstRun) return;
+    let currentGreeting = greeting;
     const timer = window.setInterval(() => {
-      setGreeting((previous) => pickQuip(quips.idle, previous));
+      currentGreeting = pickQuip(quips.idle, currentGreeting);
+      if (greetingElement.current) {
+        greetingElement.current.textContent = `“${currentGreeting}”`;
+      }
     }, 4200);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [firstRun, greeting]);
   const streak =
     dailySnapshot.status === 'ready'
       ? dailySnapshot.data.playerStats.streak
@@ -350,11 +529,11 @@ function OpeningScreen({
       </div>
       <div className="opening-led"><span /> BENCH POWERING UP</div>
       <div className="opening-mascot-card">
-        <img src="/bench-bot.png" alt="Spark, your cheerful workbench robot" />
+        <img src="/bench-bot.svg" alt="Spark, your cheerful workbench robot" loading="eager" fetchPriority="high" />
         <span>SPARK / CHIEF SOLDERER</span>
       </div>
-      <div className="opening-greeting">
-        “{greeting}”
+      <div className="opening-greeting" ref={greetingElement}>
+        “{firstRun ? 'First circuit? I’ll help you keep the current flowing.' : greeting}”
       </div>
       <div className="opening-title">
         <span className="opening-mark"><Zap fill="currentColor" /></span>
@@ -364,7 +543,7 @@ function OpeningScreen({
         </div>
       </div>
       <div className="opening-meta">
-        <span>TODAY’S CHALLENGE <b>#{dailyId}</b></span>
+        <span>TODAY’S CHALLENGE <b>#{dailyId}</b><time dateTime={dailyLevel.date}>{dailyDateLabel(dailyLevel.date)}</time></span>
         <button className="streak-chip" onClick={onTelemetry} title="View player telemetry">
           🔥 {streak}d
         </button>
@@ -380,16 +559,52 @@ function OpeningScreen({
           HOW TO PLAY <ChevronRight />
         </button>
       </div>
-      <span className="opening-footer">ROUTE THE CURRENT. OWN THE GRID.</span>
+      <DailyCountdown />
     </section>
   );
 }
+
+function nextDailyLabel() {
+  const now = new Date();
+  const nextUtcMidnight = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1
+  );
+  const minutesLeft = Math.max(
+    0,
+    Math.ceil((nextUtcMidnight - now.getTime()) / 60_000)
+  );
+  const hours = String(Math.floor(minutesLeft / 60)).padStart(2, '0');
+  const minutes = String(minutesLeft % 60).padStart(2, '0');
+  return `Next daily in ${hours}:${minutes}`;
+}
+
+function DailyCountdown() {
+  const countdown = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const update = () => {
+      if (countdown.current) countdown.current.textContent = nextDailyLabel();
+    };
+    update();
+    const timer = window.setInterval(update, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <span ref={countdown} className="daily-countdown">
+      {nextDailyLabel()}
+    </span>
+  );
+}
+
 function BootScreen({ onComplete }: { onComplete: () => void }) {
   const [phase, setPhase] = useState(0);
   useEffect(() => {
-    const wakeTimer = window.setTimeout(() => setPhase(1), 470);
-    const readyTimer = window.setTimeout(() => setPhase(2), 980);
-    const finishTimer = window.setTimeout(onComplete, 1400);
+    const wakeTimer = window.setTimeout(() => setPhase(1), 160);
+    const readyTimer = window.setTimeout(() => setPhase(2), 360);
+    const finishTimer = window.setTimeout(onComplete, 600);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onComplete();
     };
@@ -413,19 +628,14 @@ function BootScreen({ onComplete }: { onComplete: () => void }) {
     <section
       className="boot-screen"
       aria-label="Daily Circuit boot sequence"
-      role="button"
-      tabIndex={0}
       onClick={onComplete}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') onComplete();
-      }}
     >
       <div className={`boot-panel phase-${phase}`}>
         <div className="boot-mark"><Zap fill="currentColor" /></div>
         <p className="boot-kicker">DAILY CIRCUIT / POWER-UP</p>
         <h1>BENCH SYSTEMS</h1>
         <div className="boot-mascot">
-          <img src="/bench-bot.png" alt="Spark is booting up" />
+          <img src="/bench-bot.svg" alt="Spark is booting up" loading="eager" fetchPriority="high" />
         </div>
         <div className="boot-voltage"><span>0V</span><span>5V</span></div>
         <div className="boot-charge" aria-label="Charging from zero to five volts">
@@ -433,7 +643,7 @@ function BootScreen({ onComplete }: { onComplete: () => void }) {
           <i />
         </div>
         <p className="boot-status" aria-live="polite">{status}</p>
-        <p className="boot-skip">TAP / CLICK OR PRESS ESC TO SKIP</p>
+        <button type="button" className="boot-skip">SKIP BOOT · ESC</button>
       </div>
     </section>
   );
@@ -441,6 +651,7 @@ function BootScreen({ onComplete }: { onComplete: () => void }) {
 function Workbench({
   level,
   change,
+  freshReplay,
   launchCampaign = false,
   launchGuide = false,
   launchTelemetry = false,
@@ -449,7 +660,8 @@ function Workbench({
   onTelemetryComplete,
 }: {
   level: DailyLevel;
-  change: (l: DailyLevel) => void;
+  change: (level: DailyLevel, freshReplay?: boolean) => void;
+  freshReplay: boolean;
   launchCampaign?: boolean;
   launchGuide?: boolean;
   launchTelemetry?: boolean;
@@ -458,11 +670,24 @@ function Workbench({
   onTelemetryComplete: () => void;
 }) {
   const daily = level.mode === 'daily',
-    key = `dc:bench:4:${level.date}`;
-  const [saved] = useState(() => load(level, key));
+    key = `dc:bench:${daily ? 4 : 7}:${level.date}`;
+  const chapterInfo = daily ? undefined : getChapterForLevel(level.id);
+  const chapterDescription = chapterInfo
+    ? chapterDescriptions[chapterInfo.id]
+    : undefined;
+  const hardwareLimit = daily ? Infinity : campaignBudget(level.id, level.targetCost);
+  const partTypes = daily || level.id >= 31 ? [1, 2, 3, 0] : [1, 2, 0];
+  const [saved] = useState(() =>
+    freshReplay ? { grid: initial(level), hints: 0, finished: false } : load(level, key)
+  );
   const [grid, setGrid] = useState(saved.grid),
     [hints, setHints] = useState(saved.hints),
     [finished, setFinished] = useState(saved.finished);
+  const [winSequence, setWinSequence] = useState<{
+    arrivals: Map<number, number>;
+    duration: number;
+    grade: CircuitGrade;
+  } | null>(null);
   const [tool, setTool] = useState(1),
     [history, setHistory] = useState<Placement[][]>([]),
     [modal, setModal] = useState(() =>
@@ -472,22 +697,54 @@ function Workbench({
           ? 'help'
           : launchTelemetry
             ? 'stats'
-            : ''
+            : chapterInfo &&
+                level.id === chapterInfo.startLevel &&
+                !hasSeenChapterIntro(chapterInfo.id)
+              ? 'chapterIntro'
+              : ''
     ),
     [chapter, setChapter] = useState(1),
+    [lockedTilePulse, setLockedTilePulse] = useState({ id: 0, token: 0 }),
     [optimizeMode, setOptimizeMode] = useState(false),
     [sound, setSound] = useState(getSoundEnabled),
     [notice, setNotice] = useState(''),
-    [shareText, setShareText] = useState(''),
+    [sparkExpanded, setSparkExpanded] = useState(false),
     [commentary, setCommentary] = useState(() => pickQuip(quips.idle)),
-    [streakOverride, setStreakOverride] = useState<number | null>(null);
+    [streakOverride, setStreakOverride] = useState<number | null>(null),
+    [streakPulse, setStreakPulse] = useState(0);
+  const activeTool =
+    partTypes.includes(tool) ||
+    (level.requiredParts?.includes(4) === true && tool === 4)
+      ? tool
+      : 1;
   const [openedAt] = useState(() => Date.now());
   const started = useRef(openedAt);
+  const winTimer = useRef<number | null>(null);
+  const confettiCanvas = useRef<HTMLCanvasElement | null>(null);
+  const hintRequest = useRef(0);
+  const [celebrationRank, setCelebrationRank] =
+    useState<CircuitGrade | null>(null);
+  const feedbackToken = useRef(0);
+  const undoHighlightTimer = useRef<number | null>(null);
   const [completionSeconds, setCompletionSeconds] = useState(0);
+  const [tileFeedback, setTileFeedback] = useState<
+    (TileFeedbackAction & { token: number }) | null
+  >(null);
+  const [hazardPulse, setHazardPulse] = useState(0);
+  const [undoPulse, setUndoPulse] = useState(0);
+  const [undoHighlighted, setUndoHighlighted] = useState(false);
+  const [budgetPulse, setBudgetPulse] = useState(0);
+  const [sparkReaction, setSparkReaction] = useState<{
+    kind: SparkReactionKind;
+    token: number;
+  }>({ kind: 'idle', token: 0 });
+  const sparkReactionCounter = useRef(0);
   const result = useMemo(
     () => evaluate(level, grid, hints * 5),
     [level, grid, hints]
   );
+  const firstTapIndex =
+    !daily && level.id === 1 && !hasSeenFirstTapGuide() ? 7 : -1;
   const met = result.receivers.filter((r) => r.met).length;
   const grade = gradeForCost(result.totalCost, level.targetCost);
   const progress = useSyncExternalStore(
@@ -506,11 +763,15 @@ function Workbench({
     dailySnapshot.status === 'ready'
       ? dailySnapshot.data.playerStats
       : undefined;
-  const campaignGrades =
-    progress.status === 'ready'
-      ? Object.values(progress.data.bestGrades)
-      : [];
+  const campaignLevels = getCampaignLevels();
+  const campaignBestGrades = progress.status === 'ready' ? progress.data.bestGrades : {};
+  const campaignGrades = Object.values(campaignBestGrades);
   const campaignSolved = campaignGrades.length;
+  const campaignComplete = campaignSolved === campaignLevels.length;
+  const masteredSectors = campaignGrades.filter((rank) => rank === 'S').length;
+  const nextMasteryLevel = campaignComplete
+    ? campaignLevels.find((candidate) => campaignBestGrades[candidate.id] !== 'S')
+    : undefined;
   const dailyRank =
     dailyPlayerStats && dailyPlayerStats.totalPuzzles > 0
       ? dailyPlayerStats.efficiencyRating
@@ -526,7 +787,8 @@ function Workbench({
       : '—';
   const unlocked =
     progress.status === 'ready' ? progress.data.unlockedThrough + 1 : 1;
-  const isWin = met === level.targets.length && !result.hazardPowered;
+  const clearance = clearanceFor(result, hardwareLimit);
+  const isWin = clearance === 'clear';
   const sparkMood = isWin
     ? 'celebrate'
     : result.hazardPowered
@@ -535,6 +797,7 @@ function Workbench({
         ? 'powered'
         : 'idle';
   const sparkLine = commentary;
+  const sparkReactionClass = `spark-reaction-${sparkReaction.kind}`;
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify({ grid, hints, finished }));
@@ -552,29 +815,153 @@ function Workbench({
   useEffect(() => {
     if (launchCampaign || launchTelemetry) void refreshCampaignProgress();
   }, [launchCampaign, launchTelemetry]);
-  function apply(next: Placement[], charged = hints) {
-    setShareText('');
+  useEffect(() => {
+    if (modal !== 'win' || !celebrationRank || prefersReducedMotion()) return;
+    const canvas = confettiCanvas.current;
+    if (!canvas) return;
+    const rankParticles: Record<CircuitGrade, number> = {
+      S: 120,
+      A: 84,
+      B: 48,
+      C: 18,
+    };
+    let cancelled = false;
+    let reset: (() => void) | undefined;
+    void import('canvas-confetti')
+      .then(({ default: confetti }) => {
+        if (cancelled) return;
+        const instance = confetti.create(canvas, { resize: true, useWorker: false });
+        reset = () => instance.reset();
+        return instance({
+          particleCount: rankParticles[celebrationRank],
+          spread: celebrationRank === 'S' ? 78 : 58,
+          startVelocity: celebrationRank === 'S' ? 34 : 26,
+          gravity: 0.85,
+          ticks: 135,
+          scalar: 0.9,
+          origin: { x: 0.5, y: 0.62 },
+          colors: ['#ffda57', '#94d1ae', '#b19bd7', '#fff9e9'],
+        });
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to load win confetti:', error);
+      });
+    return () => {
+      cancelled = true;
+      reset?.();
+    };
+  }, [modal, celebrationRank]);
+  useEffect(
+    () => () => {
+      if (winTimer.current !== null) {
+        window.clearTimeout(winTimer.current);
+        winTimer.current = null;
+      }
+      if (undoHighlightTimer.current !== null) {
+        window.clearTimeout(undoHighlightTimer.current);
+        undoHighlightTimer.current = null;
+      }
+    },
+    []
+  );
+  function cancelWinSequence() {
+    if (winTimer.current !== null) {
+      window.clearTimeout(winTimer.current);
+      winTimer.current = null;
+    }
+    setWinSequence(null);
+  }
+  function triggerSparkReaction(kind: SparkReactionKind) {
+    sparkReactionCounter.current += 1;
+    setSparkReaction({ kind, token: sparkReactionCounter.current });
+  }
+  function triggerTileFeedback(action: TileFeedbackAction) {
+    feedbackToken.current += 1;
+    setTileFeedback({ ...action, token: feedbackToken.current });
+  }
+  function triggerHazardFeedback() {
+    setHazardPulse((pulse) => pulse + 1);
+    setUndoPulse((pulse) => pulse + 1);
+    setUndoHighlighted(true);
+    if (undoHighlightTimer.current !== null) {
+      window.clearTimeout(undoHighlightTimer.current);
+    }
+    undoHighlightTimer.current = window.setTimeout(() => {
+      undoHighlightTimer.current = null;
+      setUndoHighlighted(false);
+    }, 1400);
+  }
+  function playWinSequence(
+    next: Placement[],
+    evaluation: ReturnType<typeof evaluate>,
+    replay: boolean,
+    winningGrade: CircuitGrade
+  ) {
+    cancelWinSequence();
+    const duration = motionDuration(
+      replay ? '--motion-win-replay' : '--motion-win',
+      replay ? 400 : 800
+    );
+    if (duration <= 0) {
+      setCelebrationRank(winningGrade);
+      setModal('win');
+      return;
+    }
+    setWinSequence({
+      arrivals: currentPathSteps(level, next, evaluation),
+      duration,
+      grade: winningGrade,
+    });
+    winTimer.current = window.setTimeout(() => {
+      winTimer.current = null;
+      setWinSequence(null);
+      setCelebrationRank(winningGrade);
+      setModal('win');
+    }, duration);
+  }
+  function apply(
+    next: Placement[],
+    charged = hints,
+    tileAction?: TileFeedbackAction
+  ) {
+    hintRequest.current += 1;
     setHistory((h) => [...h.slice(-79), grid]);
     setGrid(next);
     setHints(charged);
     const r = evaluate(level, next, charged * 5);
     const count = r.receivers.filter((v) => v.met).length;
-    if (!r.hazardPowered && count === level.targets.length) {
+    const nextClearance = clearanceFor(r, hardwareLimit);
+    if (tileAction) {
+      triggerTileFeedback({
+        ...tileAction,
+        kind: r.hazardPowered ? 'invalid' : tileAction.kind,
+      });
+    }
+    if (r.hazardPowered) triggerHazardFeedback();
+    if (!daily && r.hardwareCost > hardwareLimit) {
+      setBudgetPulse((pulse) => pulse + 1);
+    }
+    if (nextClearance === 'clear') {
       const nextGrade = gradeForCost(r.totalCost, level.targetCost);
+      triggerSparkReaction(nextGrade === 'S' ? 's-rank' : 'win');
       const firstCompletion = !finished;
+      const replay =
+        !firstCompletion ||
+        (daily
+          ? saved.finished
+          : campaignBestGrades[level.id] !== undefined);
       const improvedRank = gradeOrder[nextGrade] < gradeOrder[grade];
       const durationSeconds = Math.max(
         0,
         Math.floor((Date.now() - started.current) / 1000)
       );
       setCompletionSeconds(durationSeconds);
-      setShareText('');
       setCommentary(pickQuip(quips[`win${nextGrade}`], commentary));
       setFinished(true);
       if (firstCompletion || !isWin || improvedRank) {
-        setModal('win');
+        playWinSequence(next, r, replay, nextGrade);
         playSound('win');
-        if (typeof navigator !== 'undefined') navigator.vibrate?.(12);
+        triggerHaptic([12, 35, 18]);
       }
       if (daily && firstCompletion) {
         void submitScore({
@@ -584,20 +971,29 @@ function Workbench({
           parts: next.filter((p) => p.fixed === 'none' && p.type > 0).length,
           hintsUsed: charged,
           durationSeconds,
-        }).then(({ streak: nextStreak }) => setStreakOverride(nextStreak));
-      } else if (!daily && (firstCompletion || improvedRank))
+        }).then(({ streak: nextStreak }) => {
+          setStreakOverride(nextStreak);
+          if (nextStreak > streak) {
+            setStreakPulse((pulse) => pulse + 1);
+          }
+        });
+      } else if (!daily && (firstCompletion || !isWin || improvedRank))
         void recordCampaignCompletion(
           level.id,
           nextGrade
         );
     } else if (r.hazardPowered) {
-      playSound('hazard');
-      if (typeof navigator !== 'undefined') navigator.vibrate?.(12);
+      triggerSparkReaction('fail');
+      playSound('error');
+      triggerHaptic(30);
       setCommentary(pickQuip(quips.hazard, commentary));
       setNotice('Overload! Disconnect the hazard.');
+    } else if (nextClearance === 'over-budget') {
+      triggerSparkReaction('fail');
+      setCommentary(pickQuip(quips.chaos, commentary));
+      setNotice(`All receivers online. Cut $${r.hardwareCost - hardwareLimit} to clear.`);
     } else if (count > met) {
-      playSound('receiver');
-      if (typeof navigator !== 'undefined') navigator.vibrate?.(12);
+      playSound('power');
       setCommentary(pickQuip(quips.receiver, commentary));
       setNotice('Receiver online!');
     } else {
@@ -611,7 +1007,7 @@ function Workbench({
       }
     }
   }
-  function tap(i: number) {
+  function tap(i: number, selected = activeTool) {
     const p = grid[i];
     if (!p) return;
     if (isWin && !optimizeMode) {
@@ -619,6 +1015,7 @@ function Workbench({
       return;
     }
     if (p.fixed !== 'none') {
+      triggerTileFeedback({ index: i, kind: 'invalid' });
       setNotice(
         {
           wall: 'Blocked socket — route around it.',
@@ -626,48 +1023,95 @@ function Workbench({
           booster: 'Booster restores power to 5V.',
           hazard: 'Hazard! Keep power away.',
           target: `Receiver needs ${level.targets.find((t) => t.index === i)?.voltage}V.`,
+          diode: `One-way diode. Current exits toward ${'NESW'[(p.rotation + 2) % 4]}.`,
         }[p.fixed]
       );
+      playSound('error');
+      triggerHaptic(30);
       return;
     }
-    if (!tool && !p.type) return;
-    const rotate = tool !== 0 && p.type === tool;
-    playSound(rotate ? 'rotate' : 'place');
-    setNotice('');
-    apply(
-      grid.map((c, j) =>
-        j === i
-          ? {
-              ...c,
-              type: tool,
-              rotation: rotate ? (p.rotation + 1) % 4 : tool === 1 ? 1 : 0,
-            }
-          : c
-      )
+    if (!selected && !p.type) return;
+    const rotate = selected !== 0 && p.type === selected;
+    const type = selected;
+    const nextGrid = grid.map((c, j) =>
+      j === i
+        ? {
+            ...c,
+            type,
+            rotation: rotate ? (p.rotation + 1) % 4 : 0,
+          }
+        : c
     );
+    const candidate = nextGrid[i];
+    if (
+      firstTapIndex === i &&
+      candidate?.fixed === 'none' &&
+      candidate.type === 1 &&
+      candidate.rotation % 2 === 1
+    ) {
+      rememberFirstTapGuide();
+    }
+    setNotice('');
+    apply(nextGrid, hints, {
+      index: i,
+      kind: type === 0 ? 'erase' : rotate ? 'rotate' : 'place',
+    });
+    playSound(rotate ? 'rotate' : 'place');
+    if (!rotate && type > 0) triggerHaptic(10);
   }
   function reset() {
-    setShareText('');
+    hintRequest.current += 1;
+    cancelWinSequence();
+    setTileFeedback(null);
+    setUndoHighlighted(false);
     setCommentary(pickQuip(quips.idle, commentary));
     setGrid(initial(level));
     setHints(0);
     setHistory([]);
     setFinished(false);
+    setOptimizeMode(false);
     setCompletionSeconds(0);
     setNotice('Fresh board. Ready to route.');
     setModal('');
     started.current = Date.now();
   }
-  function hint() {
+  async function hint() {
     if (isWin && !optimizeMode) return;
-    const route = daily
-      ? dailyLayout(new Date(level.date)).solution
-      : new Map(solve(level)?.map((p, i) => [i, p]));
+    const requestId = hintRequest.current + 1;
+    hintRequest.current = requestId;
+    setNotice('Finding a safe route…');
+    let route: HintPlacement[];
+    try {
+      const response = await fetch('/api/hint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          daily
+            ? { mode: 'daily', levelId: level.id, date: level.date }
+            : { mode: 'campaign', levelId: level.id }
+        ),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) {
+        throw new Error(`Hint request failed with status ${response.status}`);
+      }
+      const payload: unknown = await response.json();
+      if (!isHintResponse(payload, level.size ** 2)) {
+        throw new Error('Hint service returned an invalid route');
+      }
+      route = payload.placements;
+    } catch (error: unknown) {
+      if (requestId !== hintRequest.current) return;
+      console.error('Unable to request a circuit hint:', error);
+      setNotice('Could not load a hint. Please try again.');
+      return;
+    }
+    if (requestId !== hintRequest.current) return;
     const idx = grid.findIndex((p, i) => {
-      const s = route.get(i);
+      const s = route[i];
       return (
         p.fixed === 'none' &&
-        s &&
+        s !== undefined &&
         s.type > 0 &&
         (s.type !== p.type ||
           (s.type === 1
@@ -679,9 +1123,10 @@ function Workbench({
       setNotice('Check for an extra connection to a hazard.');
       return;
     }
-    const s = route.get(idx);
+    const s = route[idx];
     if (!s) return;
     playSound('hint');
+    triggerSparkReaction('hint');
     setNotice(
       `Hint fitted at ${String.fromCharCode(65 + Math.floor(idx / level.size))}${(idx % level.size) + 1}. +5 cost.`
     );
@@ -689,7 +1134,8 @@ function Workbench({
       grid.map((p, i) =>
         i === idx ? { ...p, type: s.type, rotation: s.rotation } : p
       ),
-      hints + 1
+      hints + 1,
+      { index: idx, kind: 'place' }
     );
     setCommentary(pickQuip(quips.hint, commentary));
   }
@@ -697,26 +1143,13 @@ function Workbench({
     const text = createCircuitShareText(
       level,
       grid,
-      result.voltages,
       grade,
       result.totalCost,
       hints
     );
-    setShareText(text);
     setNotice('Your shareable circuit is ready.');
-    if (daily && !isPreviewMode()) {
-      try {
-        const r = await fetch('/api/share-result', { method: 'POST' });
-        if (r.ok && (await r.json()).success) {
-          setNotice('Result shared to Reddit.');
-          return;
-        }
-      } catch {
-        /* Use device sharing outside Reddit. */
-      }
-    }
     try {
-      if (navigator.share && !isPreviewMode() && navigator.onLine) {
+      if (navigator.share) {
         await navigator.share({ text });
         setNotice('Result shared.');
         return;
@@ -728,23 +1161,26 @@ function Workbench({
       await navigator.clipboard.writeText(text);
       setNotice('Circuit copied — paste it anywhere!');
     } catch {
-      setShareText(text);
-      setNotice('Select and copy your circuit below.');
+      setNotice('Could not copy this result on the current device.');
     }
   }
   const openSectors = () => {
     void refreshCampaignProgress();
+    if (!daily) setChapter(Math.ceil(level.id / 15));
     setModal('sectors');
   };
-  const jump = (l: DailyLevel) => {
-    setShareText('');
+  const jump = (l: DailyLevel, freshReplay = false) => {
     setModal('');
     onLaunchComplete();
     onGuideComplete();
     onTelemetryComplete();
-    change(l);
+    change(l, freshReplay);
   };
   const closeModal = () => {
+    playSound('ui');
+    if (modal === 'chapterIntro' && chapterInfo) {
+      rememberChapterIntro(chapterInfo.id);
+    }
     setModal('');
     onLaunchComplete();
     onGuideComplete();
@@ -755,9 +1191,12 @@ function Workbench({
       ? progress.data.unlockedThrough + 1
       : 1
     : level.id + 1;
-  const nextCampaignLevel = getCampaignLevels().find(
-    (candidate) => candidate.id === nextCampaignId
-  );
+  const nextCampaignLevel = campaignComplete
+    ? undefined
+    : campaignLevels.find((candidate) => candidate.id === nextCampaignId);
+  const campaignAction = nextCampaignLevel
+    ? `Next Sector (#${pad(nextCampaignLevel.id)}) →`
+    : 'View campaign results';
   const continueCampaign = () => {
     if (nextCampaignLevel) jump(nextCampaignLevel);
     else openSectors();
@@ -771,9 +1210,25 @@ function Workbench({
     ? pad(dailyChallengeNumber(date))
     : pad(level.id);
   const elapsedSeconds = completionSeconds;
-  const elapsedTime = `${Math.floor(elapsedSeconds / 60)}:${pad(elapsedSeconds % 60)}`;
   return (
-    <div className="app">
+    <div
+      className={`app${level.size >= 7 ? ' dense-matrix' : ''}${hazardPulse ? ` hazard-shake-${hazardPulse % 2 ? 'a' : 'b'}` : ''}`}
+      onClickCapture={(event) => {
+        if (!winSequence) return;
+        const target = event.target;
+        if (target instanceof Element && target.closest('[data-win-control]')) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        cancelWinSequence();
+        setCelebrationRank(winSequence.grade);
+        setModal('win');
+      }}
+    >
+      {hazardPulse > 0 && (
+        <div key={hazardPulse} className="hazard-flash" aria-hidden="true" />
+      )}
       <header>
         <div className="head-inner">
           <div className="brand">
@@ -785,12 +1240,21 @@ function Workbench({
           <nav>
             <button
               className={daily ? 'active' : ''}
-              onClick={() => jump(getDailyLevel())}
+              onClick={() => {
+                playSound('ui');
+                jump(getDailyLevel());
+              }}
             >
               <CalendarDays />
               Daily
             </button>
-            <button className={!daily ? 'active' : ''} onClick={openSectors}>
+            <button
+              className={!daily ? 'active' : ''}
+              onClick={() => {
+                playSound('ui');
+                openSectors();
+              }}
+            >
               <Layers />
               Campaign
             </button>
@@ -800,14 +1264,22 @@ function Workbench({
               className="mini"
               aria-label={sound ? 'Mute sound' : 'Enable sound'}
               onClick={() => {
+                if (sound) playSound('ui');
                 setSoundEnabled(!sound);
                 setSound(!sound);
-                if (!sound) playSound('place');
+                if (!sound) playSound('ui');
               }}
             >
               {sound ? <Volume2 /> : <VolumeX />}
             </button>
-            <button className="help" onClick={() => setModal('help')}>
+            <button
+              className="help"
+              aria-label="How to play"
+              onClick={() => {
+                playSound('ui');
+                setModal('help');
+              }}
+            >
               <CircleHelp />
               <span>How to play</span>
             </button>
@@ -825,92 +1297,135 @@ function Workbench({
             </h1>
           </div>
           <div className="date-stamp">
-            {date
-              .toLocaleDateString('en-US', {
-                month: 'short',
-                day: '2-digit',
-                timeZone: 'UTC',
-              })
-              .toUpperCase()}
+            {daily && (
+              <span className="date-calendar" title={`${level.date} UTC`}>
+                <CalendarDays aria-hidden="true" />
+                <time dateTime={level.date}>{level.date} UTC</time>
+              </span>
+            )}
             <button
               type="button"
               className="streak-chip"
               title="View player telemetry"
               onClick={openTelemetry}
             >
-              🔥 {streak}d
+              <span
+                key={streakPulse}
+                className={
+                  streakPulse > 0 ? 'streak-flame-increment' : undefined
+                }
+                aria-hidden="true"
+              >
+                🔥
+              </span>{' '}
+              {streak}d
             </button>
           </div>
         </div>
         <div className="desk">
           <section className="center" aria-label="Circuit board">
-            <div className="hud">
-              <div>
-                <label><Coins />Cost</label>
-                <strong>{result.totalCost}</strong>
+            <section className="mission-hud" aria-label="Circuit budget">
+              <div className="hud">
+                <div className={!daily && result.hardwareCost > hardwareLimit ? 'hardware-over' : undefined}>
+                  <label><Coins />{daily ? 'Cost' : 'Hardware'}</label>
+                  <strong>${daily ? result.totalCost : result.hardwareCost}</strong>
+                </div>
+                <div>
+                  <label><Target />{daily ? 'Target' : 'Limit'}</label>
+                  <strong>${daily ? level.targetCost : hardwareLimit}</strong>
+                </div>
+                <div>
+                  <label><Radio />Receivers</label>
+                  <strong>{met}/{level.targets.length}</strong>
+                </div>
               </div>
-              <div>
-                <label><Target />Target</label>
-                <strong>{level.targetCost}</strong>
+              <div
+                key={budgetPulse}
+                className={`budget-bar rank-${grade.toLowerCase()}${budgetPulse ? ' over-limit-pulse' : ''}`}
+                aria-label={`Current budget rank ${grade}`}
+              >
+                <div className="budget-track">
+                  <span className="budget-s" />
+                  <span className="budget-a" />
+                  <span className="budget-b" />
+                  <span className="budget-c" />
+                  <div className="budget-labels">
+                    <span>S</span><span>A</span><span>B</span><span>C</span>
+                    <b>{grade}</b>
+                  </div>
+                  <i style={{ left: `${Math.min(100, (result.totalCost / (level.targetCost * 1.3)) * 100)}%` }} />
+                </div>
               </div>
-              <div>
-                <label><Radio />Receivers</label>
-                <strong>{met}/{level.targets.length}</strong>
+            </section>
+            <div className={`spark-buddy ${sparkMood} ${sparkReactionClass}`} aria-live="polite">
+              <div className="spark-avatar" key={sparkReaction.token}>
+                <img src="/bench-bot.svg" alt="Spark the workbench robot" loading="eager" fetchPriority="high" />
               </div>
-            </div>
-            <div className={`budget-bar rank-${grade.toLowerCase()}`} aria-label={`Current budget rank ${grade}`}>
-              <div className="budget-track">
-                <span className="budget-s" />
-                <span className="budget-a" />
-                <span className="budget-b" />
-                <i style={{ left: `${Math.min(100, (result.totalCost / (level.targetCost * 1.3)) * 100)}%` }} />
-              </div>
-              <div className="budget-labels">
-                <span>S</span><span>A</span><span>B</span><span>C</span>
-                <b>{grade}</b>
-              </div>
-            </div>
-            <div className={`spark-buddy ${sparkMood}`} aria-live="polite">
-              <div className="spark-avatar">
-                <img src="/bench-bot.png" alt="Spark the workbench robot" />
-              </div>
-              <span className="spark-speech">{sparkLine}</span>
+              <b className="spark-name">Spark</b>
+              <span
+                key={notice || level.labNote}
+                className={`spark-speech${sparkExpanded ? ' expanded' : ''}`}
+                title={level.labNote}
+                role="button"
+                tabIndex={0}
+                aria-expanded={sparkExpanded}
+                aria-label={sparkExpanded ? 'Collapse Spark note' : 'Expand Spark note'}
+                onClick={() => setSparkExpanded((expanded) => !expanded)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setSparkExpanded((expanded) => !expanded);
+                  }
+                }}
+              >
+                {notice || `LAB NOTE · ${level.labNote}`}
+              </span>
             </div>
             <div className="board-slot">
-              <Board level={level} grid={grid} result={result} onCell={tap} />
+              <Board
+                level={level}
+                grid={grid}
+                result={result}
+                onCell={tap}
+                onErase={(index) => tap(index, 0)}
+                firstTapIndex={firstTapIndex >= 0 ? firstTapIndex : undefined}
+                winningPath={winSequence?.arrivals}
+                winDurationMs={winSequence?.duration}
+                tileFeedback={tileFeedback}
+                onFeedbackComplete={(token) => {
+                  setTileFeedback((current) =>
+                    current?.token === token ? null : current
+                  );
+                }}
+              />
             </div>
-            <div className="board-foot">
+            <div className={`board-foot clearance-${clearance}`} role="status">
               <span className="led" />
-              {result.hazardPowered
-                ? 'OVERLOAD'
-                : isWin
-                  ? 'CIRCUIT COMPLETE'
-                  : 'SYSTEM READY'}
-              <span>
-                {level.size} × {level.size} GRID
-              </span>
+              {clearance === 'overload' ? 'HAZARD TRIPPED' : clearance === 'over-budget' ? 'OVER HARDWARE LIMIT' : !result.requiredPartsMet ? 'BRIDGE REQUIRED' : isWin ? 'CIRCUIT COMPLETE' : 'ROUTING'}
+              <span>{daily ? `${level.size} × ${level.size} GRID` : `PAR $${level.targetCost}`}</span>
               {isWin && (
                 <button className="board-next" onClick={continueCampaign}>
-                  Next <ChevronRight />
+                  {nextCampaignLevel ? 'Next' : 'Campaign results'} <ChevronRight />
                 </button>
               )}
             </div>
           </section>
-          <div className="tray-stack">
+          <aside className="right">
             <section className="card tray">
               <h2>
                 <SlidersHorizontal /> Parts tray
               </h2>
-              <div className="parts">
-                {[1, 2, 3, 0].map((t) => (
+              <div className={`parts${level.requiredParts?.includes(4) ? ' has-bridge' : ''}`}>
+                {partTypes.map((t) => (
                   <button
-                    className={tool === t ? 'selected' : ''}
+                    className={activeTool === t ? 'selected' : ''}
                     key={t}
-                    aria-pressed={tool === t}
+                    aria-label={`${names[t] ?? 'Circuit part'}${t === 0 ? '' : `, $${prices[t] ?? 0}`}${activeTool === t ? ', selected' : ''}`}
+                    aria-pressed={activeTool === t}
                     onClick={() => {
+                      playSound('ui');
                       setTool(t);
                       setNotice('');
-                      playSound('rotate');
                     }}
                   >
                     <span className={'part-swatch swatch-' + t}>
@@ -918,17 +1433,47 @@ function Workbench({
                     </span>
                     <span>
                       <strong>{names[t]}</strong>
-                      <small>{t ? `${prices[t]} cost` : 'Remove tile'}</small>
+                      {t > 0 && <small>${prices[t]}</small>}
                     </span>
-                    {tool === t && <i />}
+                    {activeTool === t && <i />}
                   </button>
                 ))}
+                {level.requiredParts?.includes(4) && (
+                  <button
+                    className={tool === 4 ? 'selected' : ''}
+                    type="button"
+                    aria-label={`Crossover bridge, $30${tool === 4 ? ', selected' : ''}`}
+                    aria-pressed={tool === 4}
+                    onClick={() => {
+                      playSound('ui');
+                      setTool(4);
+                      setNotice('');
+                    }}
+                  >
+                    <span className="part-swatch swatch-4">
+                      <Part type={4} />
+                    </span>
+                    <span>
+                      <strong>Bridge</strong>
+                      <small>$30</small>
+                    </span>
+                    {tool === 4 && <i />}
+                  </button>
+                )}
               </div>
             </section>
             <div className="actions">
               <button
-                disabled={!history.length || (isWin && !optimizeMode)}
+                key={undoPulse}
+                className={undoHighlighted ? 'undo-recovery' : ''}
+                disabled={!history.length || (isWin && !optimizeMode && !winSequence)}
+                data-win-control
                 onClick={() => {
+                  playSound('ui');
+                  hintRequest.current += 1;
+                  cancelWinSequence();
+                  setUndoHighlighted(false);
+                  setTileFeedback(null);
                   const previous = history[history.length - 1];
                   if (!previous) return;
                   setGrid(previous);
@@ -939,27 +1484,44 @@ function Workbench({
               >
                 <Undo2 /> Undo
               </button>
-              <button onClick={() => setModal('reset')}>
+              <button
+                data-win-control
+                onClick={() => {
+                  playSound('ui');
+                  cancelWinSequence();
+                  setModal('reset');
+                }}
+              >
                 <RotateCcw /> Reset
               </button>
-              <button className="hint" disabled={isWin && !optimizeMode} onClick={hint}>
+              <button
+                className="hint"
+                disabled={isWin && !optimizeMode}
+                onClick={hint}
+              >
                 <Lightbulb /> Hint <b>+5</b>
               </button>
             </div>
-          </div>
+          </aside>
         </div>
         <footer aria-live="polite">
           <MousePointer2 />
-          {notice || 'Pick a part, tap to place. Tap again to rotate.'}
+          {notice || 'Power receivers · tap to place · tap again to rotate'}
         </footer>
       </main>
       {modal && (
         <Modal
+          key={modal}
+          className={modal === 'win' ? 'win-modal' : ''}
+          dismissOnTap={modal === 'chapterIntro'}
+          eyebrow={modal === 'chapterIntro' ? 'CHAPTER BRIEFING' : modal === 'help' ? 'FIELD MANUAL' : modal === 'sectors' ? 'CAMPAIGN SECTORS' : modal === 'reset' ? 'CONFIRM RESET' : modal === 'stats' ? 'PLAYER TELEMETRY' : 'MISSION REPORT'}
           title={
-            modal === 'help'
+            modal === 'chapterIntro'
+              ? `Chapter ${chapterInfo?.id ?? ''} · ${chapterInfo?.title ?? 'New sector'}`
+              : modal === 'help'
               ? 'How to play'
               : modal === 'sectors'
-                ? 'Campaign sectors'
+                ? campaignComplete ? 'Campaign complete!' : 'Campaign sectors'
                 : modal === 'reset'
                   ? 'Reset this circuit?'
                   : modal === 'stats'
@@ -968,9 +1530,38 @@ function Workbench({
           }
           close={closeModal}
         >
-          {modal === 'help' ? (
+          {modal === 'chapterIntro' ? (
+            <Suspense fallback={<p>Loading chapter briefing…</p>}>
+              <CampaignScreens
+                view="chapterIntro"
+                level={level}
+                chapterInfo={chapterInfo}
+                chapterDescription={chapterDescription}
+                campaignComplete={campaignComplete}
+                campaignLevels={campaignLevels}
+                bestGrades={campaignBestGrades}
+                unlocked={unlocked}
+                lockedTilePulse={lockedTilePulse}
+                chapter={chapter}
+                nextMasteryLevel={nextMasteryLevel}
+                masteredSectors={masteredSectors}
+                onSetChapter={(value) => setChapter(value)}
+                onLockedTile={(id) =>
+                  setLockedTilePulse((current) => ({
+                    id,
+                    token: current.token + 1,
+                  }))
+                }
+                hasSeenUnlockGlow={hasSeenUnlockGlow}
+                rememberUnlockGlow={rememberUnlockGlow}
+                jump={jump}
+                openDaily={() => jump(getDailyLevel())}
+                close={closeModal}
+              />
+            </Suspense>
+          ) : modal === 'help' ? (
             <section className="field-manual">
-              <p className="manual-lede">Route the Core to every Receiver. Keep the voltage up, the budget down, and the red tiles very far away.</p>
+              <p className="manual-lede">Long traces model resistance: each tile drops 1V. Boosters restore rails, splitters share trunks, bridges isolate crossings, and clearance keeps copper away from faults.</p>
               <h3><BookOpen /> THE BOARD</h3>
               <div className="manual-grid">
                 <div className="manual-item">
@@ -984,6 +1575,10 @@ function Workbench({
                 <div className="manual-item">
                   <span className="manual-tile wire"><Part type={3} /></span>
                   <span><b>Splitter</b><small>Branches power in three directions.</small></span>
+                </div>
+                <div className="manual-item">
+                  <span className="manual-tile wire"><Part type={4} /></span>
+                  <span><b>Bridge · $30</b><small>Crosses two traces without joining them.</small></span>
                 </div>
                 <div className="manual-item">
                   <span className="manual-tile source"><Device kind="source" /><b>5V</b></span>
@@ -1005,6 +1600,10 @@ function Workbench({
                   <span className="manual-tile wall"><i /></span>
                   <span><b>Blocked Wall</b><small>No connections pass through.</small></span>
                 </div>
+                <div className="manual-item">
+                  <span className="manual-tile diode"><Device kind="diode" /></span>
+                  <span><b>One-Way Diode</b><small>Passes current only in the arrow direction.</small></span>
+                </div>
               </div>
               <h3><Zap /> VOLTAGE · −1V PER TILE</h3>
               <div className="voltage-strip decay-demo" aria-label="Voltage drops one volt per tile, from five volts to one volt">
@@ -1023,10 +1622,10 @@ function Workbench({
                 <span className="boost-flash" aria-hidden="true" />
               </div>
               <h3><MousePointer2 /> CONTROLS</h3>
-              <div className="controls-strip" aria-label="Tap to place, tap again to rotate, drag to lay or erase">
-                <span className="control-place"><b>TAP</b> Place <MousePointer2 /></span>
-                <span className="control-rotate"><b>TAP AGAIN</b> Rotate <Part type={2} /></span>
-                <span className="control-drag"><b>DRAG</b> Lay / erase <MousePointer2 /></span>
+              <div className="controls-strip" aria-label="Tap to place or swap, tap with the same part selected to rotate, or right-click to erase">
+                <span className="control-place"><b>TAP</b> Place or swap <MousePointer2 /></span>
+                <span className="control-rotate"><b>SAME PART</b> Rotate <Part type={2} /></span>
+                <span><b>ERASER</b> Or right-click <Part type={0} /></span>
               </div>
               <h3><Target /> RANK TIERS</h3>
               <div className="manual-ranks">
@@ -1041,52 +1640,34 @@ function Workbench({
               </button>
             </section>
           ) : modal === 'sectors' ? (
-            <>
-              <p>Clear sectors in order. Targets show the minimum hardware cost for each workbench.</p>
-              <div className="chapter-tabs" role="tablist" aria-label="Campaign chapters">
-                {campaignChapters.map((item) => (
-                  <button
-                    key={item.id}
-                    role="tab"
-                    aria-selected={chapter === item.id}
-                    className={chapter === item.id ? 'active' : ''}
-                    onClick={() => setChapter(item.id)}
-                  >
-                    {item.title}
-                    <small>{item.description}</small>
-                  </button>
-                ))}
-              </div>
-              <div className="sector-grid">
-                {getCampaignLevels()
-                  .filter((l) => Math.ceil(l.id / 10) === chapter)
-                  .map((l) => {
-                    const bestGrade =
-                      progress.status === 'ready'
-                        ? progress.data.bestGrades[l.id]
-                        : undefined;
-                    return (
-                      <button
-                        key={l.id}
-                        disabled={l.id > unlocked}
-                        onClick={() => jump(l)}
-                        aria-label={`Sector ${l.id}, target ${l.targetCost}, ${
-                          bestGrade ? `best rank ${bestGrade}` : 'not completed'
-                        }`}
-                      >
-                        {l.id > unlocked ? <LockKeyhole /> : <Zap />}
-                        <span className="sector-number">{pad(l.id)}</span>
-                        <small className="sector-target">TARGET ${l.targetCost}</small>
-                        {bestGrade && (
-                          <b className={`rank-chip rank-${bestGrade.toLowerCase()}`}>
-                            {bestGrade}
-                          </b>
-                        )}
-                      </button>
-                    );
-                  })}
-              </div>
-            </>
+            <Suspense fallback={<p>Loading campaign sectors…</p>}>
+              <CampaignScreens
+                view="sectors"
+                level={level}
+                chapterInfo={chapterInfo}
+                chapterDescription={chapterDescription}
+                campaignComplete={campaignComplete}
+                campaignLevels={campaignLevels}
+                bestGrades={campaignBestGrades}
+                unlocked={unlocked}
+                lockedTilePulse={lockedTilePulse}
+                chapter={chapter}
+                nextMasteryLevel={nextMasteryLevel}
+                masteredSectors={masteredSectors}
+                onSetChapter={(value) => setChapter(value)}
+                onLockedTile={(id) =>
+                  setLockedTilePulse((current) => ({
+                    id,
+                    token: current.token + 1,
+                  }))
+                }
+                hasSeenUnlockGlow={hasSeenUnlockGlow}
+                rememberUnlockGlow={rememberUnlockGlow}
+                jump={jump}
+                openDaily={() => jump(getDailyLevel())}
+                close={closeModal}
+              />
+            </Suspense>
           ) : modal === 'stats' ? (
             <div className="stats-modal">
               <div className="stats-grid">
@@ -1100,7 +1681,7 @@ function Workbench({
                   <span className="stats-label">Sectors Cleared</span>
                   <span className="stats-val">
                     {campaignSolved > 0 ? campaignSolved : '—'}
-                    <small> / 50</small>
+                    <small> / {campaignLevels.length}</small>
                   </span>
                 </div>
                 <div className="stats-card">
@@ -1119,7 +1700,7 @@ function Workbench({
               <p className="stats-note">
                 {campaignSolved + (dailyPlayerStats?.totalPuzzles ?? 0) > 0
                   ? 'Telemetry updates as you complete daily puzzles and campaign sectors.'
-                  : 'No solves recorded yet. Complete a puzzle to start your telemetry.'}
+                  : 'Your board is ready. Solve one Daily Circuit to start your stats and streak.'}
               </p>
               <button className="primary" onClick={closeModal}>
                 Back to the workbench <ChevronRight />
@@ -1134,12 +1715,20 @@ function Workbench({
               <button className="primary" onClick={reset}>
                 Reset board
               </button>
-              <button className="secondary" onClick={() => setModal('')}>
+              <button
+                className="secondary"
+                onClick={() => setModal(isWin ? 'win' : '')}
+              >
                 Keep playing
               </button>
             </>
           ) : (
-            <>
+            <div className="win-modal-content">
+              <canvas
+                ref={confettiCanvas}
+                className="celebration-canvas"
+                aria-hidden="true"
+              />
               <div aria-hidden="true" className="spark-shower">
                 {Array.from({ length: 26 }, (_, i) => (
                   <i
@@ -1152,19 +1741,25 @@ function Workbench({
                   />
                 ))}
               </div>
-              <div className={`win-badge rank-seal rank-${grade.toLowerCase()}`}>{grade}</div>
+              <div
+                className={`win-badge rank-seal rank-${grade.toLowerCase()}`}
+                onAnimationStart={(event) => {
+                  if (event.animationName === 'rank-stamp') {
+                    playSound('rank');
+                  }
+                }}
+              >
+                {grade}
+              </div>
               <div className="win-spark">
-                <img src="/bench-bot.png" alt="Spark celebrates the completed circuit" />
+                <img src="/bench-bot.svg" alt="Spark celebrates the completed circuit" loading="eager" fetchPriority="high" />
                 <p>{sparkLine}</p>
               </div>
-              <p>
-                All {met} receivers online. Final cost <b>{result.totalCost}</b>{' '}
-                / {level.targetCost}.
-              </p>
+              <p>All {met} receivers online.</p>
               <div className="victory-stats" aria-label="Circuit telemetry">
-                <div><small>COST / TARGET</small><b>${result.totalCost} / ${level.targetCost}</b></div>
-                <div><small>TIME</small><b>{elapsedTime}</b></div>
-                <div><small>HINTS</small><b>{hints}</b></div>
+                <div><small>COST / TARGET</small><b><CountUp value={result.totalCost} kind="cost" /> / ${level.targetCost}</b></div>
+                <div><small>TIME</small><CountUp value={elapsedSeconds} kind="time" /></div>
+                <div><small>HINTS</small><CountUp value={hints} kind="number" /></div>
                 <div><small>RANK</small><b className={`rank-text rank-${grade.toLowerCase()}`}>{grade}</b></div>
               </div>
               <div
@@ -1184,6 +1779,8 @@ function Workbench({
                             ? 'boost'
                             : placement.fixed === 'hazard'
                               ? 'hazard'
+                              : placement.fixed === 'diode'
+                                ? 'diode'
                               : placement.fixed === 'wall'
                                 ? 'wall'
                                 : result.voltages.has(index) && placement.type > 0
@@ -1202,76 +1799,72 @@ function Workbench({
                             ? '!'
                             : placement.fixed === 'wall'
                               ? '×'
+                                  : placement.fixed === 'diode'
+                                    ? '→'
                               : placement.type > 0 && result.voltages.has(index)
                                 ? '·'
                                 : ''}
                   </span>
                 ))}
               </div>
-              <button className="primary progression-primary" onClick={continueCampaign}>
-                {daily
-                  ? `Play Next Campaign Sector (#${pad(nextCampaignLevel?.id ?? 1)}) →`
-                  : nextCampaignLevel
-                    ? `Next Sector (#${pad(nextCampaignLevel.id)}) →`
-                    : 'Campaign Complete · Map'}
-              </button>
+              <p aria-live="polite">{notice}</p>
+              <div className="win-actions">
+                <div className="win-secondary-actions">
               {daily && (
                 <button className="secondary" onClick={openSectors}>
-                  <Layers /> Explore campaign
+                  <Layers /> Campaign
                 </button>
               )}
               {grade !== 'S' && (
                 <button
                   className="secondary"
                   onClick={() => {
+                    if (hints > 0) {
+                      reset();
+                      setNotice('S-rank replay: start fresh without hint costs.');
+                      return;
+                    }
                     setOptimizeMode(true);
                     setModal('');
                     setNotice('Optimization mode: the solved board is still yours to tune.');
                   }}
                 >
-                  <Zap /> Optimize for S-Rank
+                  <Zap /> {hints > 0 ? 'Replay' : 'Optimize'}
                 </button>
               )}
               <button
                 className="secondary"
                 onClick={() => {
-                  void saveVictoryCard({
-                    level,
-                    grid,
-                    voltages: result.voltages,
-                    grade,
-                    cost: result.totalCost,
-                  }).then(
-                    () => setNotice('Victory card copied to the clipboard as a PNG.'),
-                    (error: unknown) => {
+                  void import('./victoryCard')
+                    .then(({ saveVictoryCard }) =>
+                      saveVictoryCard({
+                        level,
+                        grid,
+                        voltages: result.voltages,
+                        grade,
+                        cost: result.totalCost,
+                      })
+                    )
+                    .then(() =>
+                      setNotice('Victory card copied to the clipboard as a PNG.')
+                    )
+                    .catch((error: unknown) => {
                       console.error('Unable to save victory poster:', error);
                       setNotice('Could not save the PNG. Please try again.');
-                    }
-                  );
+                    });
                 }}
               >
-                <Check /> Save Card (PNG)
+                <Check /> Save
               </button>
               <button className="secondary share-result" onClick={() => void share()}>
-                <Check /> Share Result
+                <Check /> Share
               </button>
-              <p aria-live="polite">{notice}</p>
-              {shareText && (
-                <textarea
-                  readOnly
-                  aria-label="Shareable circuit"
-                  value={createCircuitShareText(
-                    level,
-                    grid,
-                    result.voltages,
-                    grade,
-                    result.totalCost,
-                    hints
-                  )}
-                  onFocus={(e) => e.target.select()}
-                />
-              )}
-            </>
+                </div>
+                <button className="primary progression-primary" onClick={continueCampaign}>
+                  {campaignAction}
+                </button>
+              </div>
+            </div>
           )}
         </Modal>
       )}
@@ -1279,7 +1872,18 @@ function Workbench({
   );
 }
 export function App() {
-  const [level, change] = useState(getDailyLevel);
+  const [{ level, replayRevision, freshReplay }, setSession] = useState(() => ({
+    level: getDailyLevel(),
+    replayRevision: 0,
+    freshReplay: false,
+  }));
+  const change = (next: DailyLevel, replay = false) => {
+    setSession((current) => ({
+      level: next,
+      replayRevision: current.replayRevision + (replay ? 1 : 0),
+      freshReplay: replay,
+    }));
+  };
   const [stage, setStage] = useState<'boot' | 'opening' | 'workbench'>('boot');
   const [launchCampaign, setLaunchCampaign] = useState(false);
   const [launchGuide, setLaunchGuide] = useState(false);
@@ -1292,17 +1896,20 @@ export function App() {
   };
   return (
     <>
-      <Workbench
-        key={`${level.mode}-${level.id}-${level.date}-${launchCampaign}-${launchGuide}-${launchTelemetry}`}
+      {stage === 'workbench' && (
+        <Workbench
+        key={`${level.mode}-${level.id}-${level.date}-${replayRevision}-${launchCampaign}-${launchGuide}-${launchTelemetry}`}
         level={level}
         change={change}
-        launchCampaign={launchCampaign}
-        launchGuide={launchGuide}
-        launchTelemetry={launchTelemetry}
-        onLaunchComplete={() => setLaunchCampaign(false)}
-        onGuideComplete={() => setLaunchGuide(false)}
-        onTelemetryComplete={() => setLaunchTelemetry(false)}
-      />
+        freshReplay={freshReplay}
+          launchCampaign={launchCampaign}
+          launchGuide={launchGuide}
+          launchTelemetry={launchTelemetry}
+          onLaunchComplete={() => setLaunchCampaign(false)}
+          onGuideComplete={() => setLaunchGuide(false)}
+          onTelemetryComplete={() => setLaunchTelemetry(false)}
+        />
+      )}
       {stage === 'boot' && <BootScreen onComplete={() => setStage('opening')} />}
       {stage === 'opening' && (
         <OpeningScreen

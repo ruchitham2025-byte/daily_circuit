@@ -1,7 +1,5 @@
-import { useRef } from 'react';
-import type { CSSProperties } from 'react';
 import type { Placement, PuzzleEvaluation } from './rules';
-import type { DailyLevel } from './puzzles';
+import type { DailyLevel } from './puzzles.client';
 import { Part, Device } from './parts';
 import { names } from './rules';
 export function Board({
@@ -9,115 +7,165 @@ export function Board({
   grid,
   result,
   onCell,
+  onErase,
+  firstTapIndex,
+  winningPath,
+  winDurationMs,
+  tileFeedback,
+  onFeedbackComplete,
 }: {
   level: DailyLevel;
   grid: Placement[];
   result: PuzzleEvaluation;
   onCell: (i: number) => void;
+  onErase: (i: number) => void;
+  firstTapIndex?: number | undefined;
+  winningPath?: ReadonlyMap<number, number> | undefined;
+  winDurationMs?: number | undefined;
+  tileFeedback?:
+    | {
+        index: number;
+        kind: 'place' | 'rotate' | 'erase' | 'invalid';
+        token: number;
+      }
+    | null
+    | undefined;
+  onFeedbackComplete?: ((token: number) => void) | undefined;
 }) {
-  const activePointer = useRef<{ id: number; lastCell: number } | null>(null);
-
-  const cellFromPoint = (container: HTMLElement, clientX: number, clientY: number) => {
-    const rect = container.getBoundingClientRect();
-    const col = Math.floor(((clientX - rect.left) / rect.width) * level.size);
-    const row = Math.floor(((clientY - rect.top) / rect.height) * level.size);
-    if (col < 0 || row < 0 || col >= level.size || row >= level.size) return -1;
-    const index = row * level.size + col;
-    return index >= 0 && index < grid.length ? index : -1;
-  };
-
+  const maxPathSteps = winningPath
+    ? Array.from(winningPath.values()).reduce(
+        (maximum, steps) => Math.max(maximum, steps),
+        0
+      )
+    : 0;
+  const travelWindow = Math.max(0, (winDurationMs ?? 0) - 280);
+  const bootWindow = 120;
   return (
     <div className="chassis">
       <div className="machine-label">
         <i />
-        <span>DC-06 POWER ROUTING UNIT</span>
+        <span>DC-{String(level.size).padStart(2, '0')} POWER ROUTING UNIT</span>
         <i />
       </div>
       <div
-        className={`sockets ${result.hazardPowered ? 'overloaded' : ''}`}
-        style={{
-          gridTemplateColumns: `repeat(${level.size},minmax(0,1fr))`,
-          gridTemplateRows: `repeat(${level.size},minmax(0,1fr))`,
-          '--gap': `${Math.max(2, Math.round(9 - level.size * 0.7))}px`,
-          '--vfont': `${Math.max(6, Math.min(11, Math.round(34 / level.size)))}px`,
-        } as CSSProperties}
-        onPointerDown={(event) => {
-          if (!event.isPrimary || event.button !== 0) return;
-          const target = event.target instanceof HTMLElement ? event.target : null;
-          const cell = target?.closest<HTMLElement>('[data-cell]');
-          if (!cell) return;
-          event.preventDefault();
-          event.currentTarget.setPointerCapture(event.pointerId);
-          const index = Number(cell.dataset['cell']);
-          activePointer.current = { id: event.pointerId, lastCell: index };
-          onCell(index);
-        }}
-        onPointerMove={(event) => {
-          const pointer = activePointer.current;
-          if (!pointer || pointer.id !== event.pointerId) return;
-          const index = cellFromPoint(event.currentTarget, event.clientX, event.clientY);
-          if (index < 0 || index === pointer.lastCell) return;
-          pointer.lastCell = index;
-          onCell(index);
-        }}
-        onPointerUp={(event) => {
-          if (activePointer.current?.id === event.pointerId) {
-            activePointer.current = null;
-          }
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            event.currentTarget.releasePointerCapture(event.pointerId);
-          }
-        }}
-        onPointerCancel={() => {
-          activePointer.current = null;
-        }}
+        className={`sockets grid-${level.size} ${result.hazardPowered ? 'overloaded' : ''}`}
       >
         {grid.map((p, i) => {
-          const live = (result.voltages.get(i) ?? 0) > 0;
+          const voltage = result.voltages.get(i) ?? 0;
+          const live = voltage > 0;
+          const liveArms = result.energizedConnections.get(i) ?? [];
           const receiver = result.receivers.find((r) => r.index === i);
+          const pathSteps = winningPath?.get(i);
+          const inWinningPath = pathSteps !== undefined;
+          const animationDelay =
+            pathSteps === undefined
+              ? undefined
+              : `${Math.round(
+                  (pathSteps / Math.max(1, maxPathSteps)) * travelWindow
+                )}ms`;
+          const bootDelay = `${Math.round(
+            (i / Math.max(1, grid.length - 1)) * bootWindow
+          )}ms`;
+          const feedbackKind =
+            tileFeedback?.index === i ? tileFeedback.kind : undefined;
+          const feedbackVariant =
+            tileFeedback?.index === i
+              ? tileFeedback.token % 2 === 0
+                ? 'a'
+                : 'b'
+              : '';
+          const row = Math.floor(i / level.size);
+          const column = i % level.size;
           return (
             <button
               key={i}
               data-cell={i}
-              onClick={(event) => {
-                if (event.detail === 0) onCell(i);
+              type="button"
+              data-rotation={p.type && p.fixed === 'none' ? p.rotation : undefined}
+              onClick={() => onCell(i)}
+              onContextMenu={p.fixed === 'none' ? (event) => {
+                event.preventDefault();
+                onErase(i);
+              } : undefined}
+              className={`socket ${p.fixed} ${p.type && p.fixed === 'none' ? 'fitted' : ''} ${live ? 'energized' : ''} ${receiver?.met ? 'receiver-charged' : ''} ${inWinningPath ? 'current-travel' : ''} ${inWinningPath && p.fixed === 'target' ? 'current-target' : ''} ${firstTapIndex === i ? 'first-tap-highlight' : ''} ${feedbackKind ? `feedback-${feedbackKind}-${feedbackVariant}` : ''}`}
+              style={
+                animationDelay === undefined ? undefined : { animationDelay }
+              }
+              onAnimationEnd={(event) => {
+                if (
+                  event.animationName.startsWith('tile-') &&
+                  tileFeedback?.index === i
+                ) {
+                  onFeedbackComplete?.(tileFeedback.token);
+                }
               }}
-              className={`socket ${p.fixed} ${p.type && p.fixed === 'none' ? 'fitted' : ''} ${live ? 'energized' : ''} ${receiver?.met ? 'receiver-charged' : ''}`}
-              aria-label={`${String.fromCharCode(65 + Math.floor(i / level.size))}${1 + (i % level.size)}: ${p.fixed === 'none' ? (p.type ? names[p.type] ?? 'part' : 'empty socket') : p.fixed}${receiver ? ` needs ${receiver.requiredVoltage} volts` : ''}`}
+              aria-label={`Row ${row + 1}, column ${column + 1}, ${
+                p.fixed === 'none'
+                  ? p.type
+                    ? `${(names[p.type] ?? 'part').toLowerCase()}${p.type === 2 ? ' conduit' : ''}`
+                    : 'empty socket'
+                  : p.fixed === 'source'
+                    ? '5 volt core'
+                    : p.fixed === 'target'
+                      ? 'receiver'
+                      : p.fixed === 'booster'
+                        ? '5 volt booster'
+                        : p.fixed === 'hazard'
+                          ? 'hazard'
+                          : p.fixed === 'wall'
+                            ? 'blocked wall'
+                            : 'one-way diode'
+              }${
+                receiver
+                  ? `, ${receiver.voltage} volts, requires ${receiver.requiredVoltage} volts`
+                  : live
+                    ? `, ${voltage} volts`
+                    : ''
+              }${firstTapIndex === i ? ', first route tile to place' : ''}`}
             >
-              {p.fixed === 'none' ? (
-                p.type ? (
-                  <Part
-                    type={p.type}
-                    rotation={
-                      p.rotation + (p.type === 1 ? 1 : p.type === 3 ? 1 : 0)
-                    }
-                    live={live}
-                  />
+              <span className="socket-inner" style={{ animationDelay: bootDelay }}>
+                {p.fixed === 'none' ? (
+                  p.type ? (
+                    <Part
+                      type={p.type}
+                      rotation={p.rotation}
+                      live={live}
+                      liveArms={liveArms}
+                    />
+                  ) : (
+                    <span className="pins" />
+                  )
+                ) : p.fixed === 'wall' ? (
+                  <span className="vent" />
                 ) : (
-                  <span className="pins" />
-                )
-              ) : p.fixed === 'wall' ? (
-                <span className="vent" />
-              ) : (
-                <span className="module">
-                  <Device kind={p.fixed} />
-                  <small>
-                    {p.fixed === 'source'
-                      ? '5V'
-                      : p.fixed === 'target'
-                        ? `${receiver?.requiredVoltage ?? 0}V`
-                        : p.fixed === 'booster'
-                          ? '+5V'
-                          : '!'}
+                  <span className="module">
+                    <Device kind={p.fixed} rotation={p.rotation} />
+                    <small>
+                      {p.fixed === 'source'
+                        ? '5V'
+                        : p.fixed === 'target'
+                          ? receiver && receiver.voltage > 0
+                            ? `${receiver.voltage}/${receiver.requiredVoltage}V`
+                            : `${receiver?.requiredVoltage ?? 0}V`
+                          : p.fixed === 'booster'
+                            ? '+5V'
+                            : p.fixed === 'diode'
+                              ? `${live ? `${voltage}V ` : ''}${['↓', '←', '↑', '→'][(p.rotation + 2) % 4]}`
+                              : '!'}
+                    </small>
+                  </span>
+                )}
+                {p.fixed === 'none' && p.type > 0 && live && (
+                  <small key={voltage} className="wire-voltage">
+                    {voltage}V
                   </small>
-                </span>
-              )}
+                )}
+              </span>
             </button>
           );
         })}
       </div>
-      <div className="machine-bottom">
+      <div className="machine-bottom" aria-hidden="true">
         <i />
         <span className="slots" />
         <span className="serial">DC / LAB SERIES</span>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Spark, the Daily Circuit workbench robot</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe979"/>
+      <stop offset="1" stop-color="#ffbf35"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#382742"/>
+      <stop offset="1" stop-color="#20192c"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="130" cy="237" rx="76" ry="10" fill="#302839" opacity=".14"/>
+  <path d="M128 37V20" fill="none" stroke="#302839" stroke-linecap="round" stroke-width="8"/>
+  <circle cx="128" cy="16" r="11" fill="#ff746f" stroke="#302839" stroke-width="6"/>
+  <path d="M79 164 57 188l-19-3" fill="none" stroke="#302839" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"/>
+  <path d="M177 164 199 186l18-6" fill="none" stroke="#302839" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"/>
+  <path d="M91 212 82 231H61q-9 0-7-8l5-13M162 212l10 19h21q9 0 7-8l-5-13" fill="url(#gold)" stroke="#302839" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+  <rect x="76" y="146" width="104" height="72" rx="23" fill="url(#gold)" stroke="#302839" stroke-linejoin="round" stroke-width="8"/>
+  <path d="M96 154v23m64-23v23" stroke="#302839" stroke-linecap="round" stroke-width="6"/>
+  <rect x="45" y="34" width="166" height="126" rx="28" fill="url(#gold)" stroke="#302839" stroke-linejoin="round" stroke-width="9"/>
+  <rect x="62" y="51" width="132" height="91" rx="17" fill="url(#screen)" stroke="#302839" stroke-width="5"/>
+  <path d="M84 88q0-12 11-12t11 12v8q0 8-11 8t-11-8zm56 0q0-12 11-12t11 12v8q0 8-11 8t-11-8z" fill="#94f0b5"/>
+  <path d="M105 118q12 13 25 0" fill="none" stroke="#94f0b5" stroke-linecap="round" stroke-width="7"/>
+  <circle cx="128" cy="178" r="12" fill="#94f0b5" stroke="#302839" stroke-width="5"/>
+  <path d="M38 185h-8m196-1h-8M57 71l-9-5m160 5 9-5" stroke="#fff4bd" stroke-linecap="round" stroke-width="5"/>
+</svg>

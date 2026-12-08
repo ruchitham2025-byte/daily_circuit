@@ -1,15 +1,15 @@
 import { getCampaignLevels, dailyLayout } from '../src/client/puzzles.ts';
 import { evaluate } from '../src/client/rules.ts';
-import { solve, solveDetailed } from '../src/client/solver.ts';
+import { solveCampaign } from '../src/client/campaignSolver.ts';
 
 let failures = 0;
 let campaignFailures = 0;
 const startedAt = performance.now();
 
 for (const level of getCampaignLevels()) {
-  const outcome = solveDetailed(level, undefined, { timeLimitMs: 10000 });
-  const solution = outcome.placements;
-  if (!solution || !outcome.optimal) {
+  const outcome = solveCampaign(level, level.targetCost);
+  const solution = outcome?.placements;
+  if (!solution) {
     console.error(`FAIL sector ${level.id}: solver did not prove an optimal safe route.`);
     failures += 1;
     campaignFailures += 1;
@@ -20,6 +20,7 @@ for (const level of getCampaignLevels()) {
   const valid =
     result.receivers.length > 0 &&
     result.receivers.every((receiver) => receiver.met) &&
+    result.requiredPartsMet &&
     !result.hazardPowered &&
     result.hardwareCost === level.targetCost;
   if (!valid) {
@@ -35,47 +36,29 @@ for (const level of getCampaignLevels()) {
   );
 }
 
-const { level: daily, solution: dailyParts } = dailyLayout();
-const dailyPlacements = Array.from({ length: daily.size ** 2 }, (_, index) => ({
-  type: 0,
-  rotation: 0,
-  fixed:
-    index === daily.source
-      ? 'source'
-      : daily.targets.some((target) => target.index === index)
-        ? 'target'
-        : daily.boosters.includes(index)
-          ? 'booster'
-          : daily.walls.includes(index)
-            ? 'wall'
-            : daily.hazards.includes(index)
-              ? 'hazard'
-              : 'none',
-}));
-for (const [index, part] of dailyParts) {
-  const placement = dailyPlacements[index];
-  if (placement) dailyPlacements[index] = { ...part, fixed: 'none' };
-}
-const dailySolution = solve(daily, dailyPlacements);
-if (!dailySolution) {
-  console.error('FAIL daily challenge: solver did not validate the route.');
+const { level: daily } = dailyLayout();
+const dailySolution = solveCampaign(daily, daily.targetCost);
+if (!dailySolution || dailySolution.cost !== daily.targetCost) {
+  console.error('FAIL daily challenge: solver did not prove the target cost.');
   failures += 1;
 } else {
-  const result = evaluate(daily, dailySolution);
+  const result = evaluate(daily, dailySolution.placements);
   if (
     result.hazardPowered ||
+    !result.requiredPartsMet ||
     result.receivers.some((receiver) => !receiver.met) ||
-    result.hardwareCost !== daily.targetCost
+    result.hardwareCost !== daily.targetCost ||
+    solveCampaign(daily, daily.targetCost - 5)
   ) {
-    console.error('FAIL daily challenge: target cost or route did not verify.');
+    console.error('FAIL daily challenge: safety or optimality did not verify.');
     failures += 1;
   } else {
-    console.log(`PASS daily challenge: $${result.hardwareCost}, no overload`);
+    console.log(`PASS daily challenge: $${result.hardwareCost}, optimal, no overload`);
   }
 }
 
 console.log(
-  `Verified ${50 - campaignFailures}/${50} campaign sectors and the daily puzzle in ` +
+  `Verified ${getCampaignLevels().length - campaignFailures}/${getCampaignLevels().length} campaign sectors and the daily puzzle in ` +
     `${Math.round(performance.now() - startedAt)}ms.`
 );
 

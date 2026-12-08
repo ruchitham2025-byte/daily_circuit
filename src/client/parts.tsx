@@ -1,75 +1,103 @@
-import { Zap, Skull, ChevronsUp, Eraser, RadioReceiver } from 'lucide-react';
+import { Eraser, Skull, ChevronsUp, RadioReceiver, Zap, ArrowDown } from 'lucide-react';
+
 export function Part({
   type,
   rotation = 0,
   live = false,
+  liveArms = [],
 }: {
   type: number;
   rotation?: number;
   live?: boolean;
+  liveArms?: readonly number[];
 }) {
-  const path =
-    type === 1
-      ? 'M8 32H56'
+  if (type === 0) return <Eraser />;
+
+  const normalizedRotation = ((rotation % 4) + 4) % 4;
+  const drawTrack = (
+    path: string,
+    active: boolean,
+    key: string,
+    pulseAxis: 'vertical' | 'horizontal' = 'vertical'
+  ) => (
+    <g key={key} strokeLinecap="butt" strokeLinejoin="round">
+      <path d={path} stroke="#21182b" strokeWidth="18" />
+      <path d={path} stroke={active ? '#ffe14d' : '#a99a3f'} strokeWidth="12" />
+      <path d={path} stroke={active ? '#fff6a6' : '#d5c965'} strokeWidth="3" />
+      {active && (
+        <circle
+          className={`trace-pulse trace-pulse-${pulseAxis}`}
+          cx={pulseAxis === 'vertical' ? 32 : 12}
+          cy={pulseAxis === 'vertical' ? 12 : 32}
+          r="2.5"
+          fill="#fffde1"
+        />
+      )}
+    </g>
+  );
+  const caps =
+    type === 1 || type === 5
+      ? [[25, 1, 14, 9], [25, 54, 14, 9]]
       : type === 2
-        ? 'M32 7V27Q32 32 37 32H56'
-        : 'M8 32H56M32 32V7';
-  return type === 0 ? (
-    <Eraser />
-  ) : (
-    <svg
-      className="component"
-      viewBox="0 0 64 64"
-      fill="none"
-      aria-hidden="true"
-      style={{ transform: `rotate(${rotation * 90}deg)` }}
-    >
-      <g strokeLinecap="butt" strokeLinejoin="round">
-        <path d={path} stroke="#28232f" strokeWidth="17" />
-        <path d={path} stroke={live ? '#83efbc' : '#b8a4dc'} strokeWidth="11" />
-        <path d={path} stroke={live ? '#ddffda' : '#ded2ed'} strokeWidth="3" />
-        {(type === 1
-          ? [
-              [7, 25, 9, 14],
-              [48, 25, 9, 14],
-            ]
-          : type === 2
-            ? [
-                [25, 5, 14, 9],
-                [48, 25, 9, 14],
-              ]
-            : [
-                [7, 25, 9, 14],
-                [48, 25, 9, 14],
-                [25, 5, 14, 9],
-              ]
-        ).map(([x, y, w, h], i) => (
+        ? [[25, 1, 14, 9], [54, 25, 9, 14]]
+        : type === 3
+          ? [[25, 1, 14, 9], [54, 25, 9, 14], [25, 54, 14, 9]]
+          : [[25, 1, 14, 9], [54, 25, 9, 14], [25, 54, 14, 9], [1, 25, 9, 14]];
+
+  return (
+    <svg className="component" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <g transform={`rotate(${normalizedRotation * 90} 32 32)`}>
+        {type === 4 ? (
+          <>
+            {drawTrack('M32 5V59', liveArms.includes(0) || liveArms.includes(2), 'vertical')}
+            {drawTrack('M5 32H22C22 19 42 19 42 32H59', liveArms.includes(1) || liveArms.includes(3), 'horizontal', 'horizontal')}
+          </>
+        ) : type === 1 ? (
+          drawTrack('M32 5V59', live, 'conduit')
+        ) : type === 2 ? (
+          drawTrack('M32 5V27Q32 32 37 32H59', live, 'corner')
+        ) : type === 3 ? (
+          drawTrack('M32 5V59M32 32H59', live, 'splitter')
+        ) : (
+          <>
+            {drawTrack('M32 5V48', live, 'diode')}
+            <path d="M22 39L32 51L42 39" stroke="#28232f" strokeWidth="5" strokeLinejoin="round" />
+            <path d="M22 39L32 51L42 39" stroke={live ? '#ddffda' : '#ffe081'} strokeWidth="3" strokeLinejoin="round" />
+          </>
+        )}
+        {caps.map(([x, y, width, height], index) => (
           <rect
-            key={i}
+            key={index}
             x={x}
             y={y}
-            width={w}
-            height={h}
+            width={width}
+            height={height}
             rx="1"
-            fill="#ffe081"
+            fill={live ? '#83efbc' : '#ffe081'}
             stroke="#302737"
-            strokeWidth="2.6"
+            strokeWidth="2"
           />
         ))}
-        {live && (
-          <path className="flow" d={path} stroke="white" strokeWidth="3" />
-        )}
       </g>
     </svg>
   );
 }
-export function Device({ kind }: { kind: string }) {
+
+export function Device({
+  kind,
+  rotation = 0,
+}: {
+  kind: string;
+  rotation?: number;
+}) {
   return kind === 'source' ? (
     <Zap fill="currentColor" />
   ) : kind === 'booster' ? (
     <ChevronsUp />
   ) : kind === 'hazard' ? (
     <Skull />
+  ) : kind === 'diode' ? (
+    <ArrowDown style={{ transform: `rotate(${rotation * 90}deg)` }} />
   ) : (
     <RadioReceiver />
   );

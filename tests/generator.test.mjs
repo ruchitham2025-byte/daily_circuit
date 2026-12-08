@@ -50,3 +50,18 @@ test('the first five campaign levels include their intended lessons', () => {
     assert.equal(result.hardwareCost, generated.targetCost);
   }
 });
+
+test('advanced generated routes require and verify a fixed diode', () => {
+  const generated = generate(1, 6, 6);
+
+  assert.ok(generated);
+  assert.equal(generated.lesson, 'diode');
+  assert.equal(generated.diodes?.length, 1);
+  const diode = generated.diodes?.[0];
+  assert.ok(diode);
+  assert.equal(generated.placements[diode.index]?.fixed, 'diode');
+  const result = evaluate(generated, generated.placements);
+  assert.equal(result.receivers.every((receiver) => receiver.met), true);
+  assert.equal(result.hazardPowered, false);
+  assert.equal(result.requiredPartsMet, true);
+});

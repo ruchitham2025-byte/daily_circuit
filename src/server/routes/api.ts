@@ -1,5 +1,11 @@
 import { context, reddit, redis } from '@devvit/web/server';
 import { Hono } from 'hono';
+import { solveCampaign } from '../../client/campaignSolver';
+import {
+  dailyLayout,
+  getLevelById,
+  type DailyLevel,
+} from '../../client/puzzles';
 
 type Grade = 'S' | 'A' | 'B' | 'C';
 type GradeField = 'sPlus' | 'a' | 'b' | 'c';
@@ -22,7 +28,7 @@ const DAILY_KEY_TTL_SECONDS = 14 * 24 * 60 * 60;
 const MAX_HARDWARE_COST = 10_000;
 const MAX_PARTS = 49;
 const MAX_DURATION_SECONDS = 24 * 60 * 60;
-const CAMPAIGN_LEVEL_COUNT = 50;
+const CAMPAIGN_LEVEL_COUNT = 75;
 const GRADE_ORDER: Grade[] = ['S', 'A', 'B', 'C'];
 
 export const api = new Hono();
@@ -131,6 +137,84 @@ const campaignProgressKey = (userId: string): string =>
 
 const isGrade = (value: unknown): value is Grade =>
   value === 'S' || value === 'A' || value === 'B' || value === 'C';
+
+api.post('/hint', async (c) => {
+  let payload: unknown;
+  try {
+    payload = await c.req.json();
+  } catch {
+    return c.json({ success: false, error: 'Request body must be valid JSON' }, 400);
+  }
+
+  if (
+    !isRecord(payload) ||
+    typeof payload.levelId !== 'number' ||
+    !Number.isSafeInteger(payload.levelId) ||
+    typeof payload.mode !== 'string'
+  ) {
+    return c.json({ success: false, error: 'A valid levelId and mode are required' }, 400);
+  }
+
+  const isDaily = payload.mode === 'daily';
+  const levelId = payload.levelId;
+  if (
+    (isDaily && levelId !== CAMPAIGN_LEVEL_COUNT + 1) ||
+    (!isDaily && (payload.mode !== 'campaign' || levelId < 1 || levelId > CAMPAIGN_LEVEL_COUNT))
+  ) {
+    return c.json({ success: false, error: 'Invalid hint level' }, 400);
+  }
+
+  let level: DailyLevel | undefined;
+  let dailySolution: Map<number, { type: number; rotation: number }> | undefined;
+  if (isDaily) {
+    if (
+      typeof payload.date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(payload.date)
+    ) {
+      return c.json({ success: false, error: 'A valid daily date is required' }, 400);
+    }
+    const date = new Date(`${payload.date}T00:00:00.000Z`);
+    if (
+      Number.isNaN(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== payload.date
+    ) {
+      return c.json({ success: false, error: 'A valid daily date is required' }, 400);
+    }
+    const layout = dailyLayout(date);
+    level = layout.level;
+    dailySolution = layout.solution;
+  } else {
+    level = getLevelById(levelId);
+  }
+  if (!level) {
+    return c.json({ success: false, error: 'The requested level was not found' }, 404);
+  }
+
+  try {
+    let placements: { type: number; rotation: number }[];
+    if (dailySolution) {
+      const solution = dailySolution;
+      placements = Array.from({ length: level.size ** 2 }, (_, index) =>
+        solution.get(index) ?? { type: 0, rotation: 0 }
+      );
+    } else {
+      const proof = solveCampaign(level, level.targetCost);
+      if (!proof) {
+        console.error(`No verified hint route exists for level ${levelId}.`);
+        return c.json({ success: false, error: 'No verified route is available' }, 500);
+      }
+      placements = proof.placements.map(({ type, rotation }) => ({ type, rotation }));
+    }
+    return c.json({
+      success: true,
+      placements,
+    });
+  } catch (error: unknown) {
+    console.error('Failed to calculate a level hint:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    return c.json({ success: false, error: message }, 500);
+  }
+});
 
 api.get('/campaign-progress', async (c) => {
   try {
@@ -337,46 +421,6 @@ api.get('/community-distribution', async (c) => {
   }
 });
 
-api.post('/share-result', async (c) => {
-  try {
-    const day = currentDay();
-    const userId = getUserId();
-    const resultKey = `daily:${day}:user:${userId}:result`;
-    const result = await redis.hGetAll(resultKey);
-    const cost = Number(result.cost);
-    const grade = result.rank;
-
-    if (!Number.isSafeInteger(cost) || cost < 0 || !isGrade(grade)) {
-      return c.json(
-        { success: false, error: 'Complete today’s daily puzzle before sharing' },
-        404
-      );
-    }
-    if (!context.postId) {
-      return c.json(
-        { success: false, error: 'No Reddit thread is available for sharing' },
-        400
-      );
-    }
-    if (result.shared === '1') {
-      return c.json({ success: true, alreadyShared: true });
-    }
-
-    await reddit.submitComment({
-      id: context.postId,
-      text: `⚡ Daily Circuit — Rank ${grade} | Cost $${cost}`,
-    });
-    await redis.hSet(resultKey, { shared: '1' });
-    await redis.expire(resultKey, DAILY_KEY_TTL_SECONDS);
-
-    return c.json({ success: true, alreadyShared: false });
-  } catch (error: unknown) {
-    console.error('Failed to share daily circuit result:', error);
-    const message = error instanceof Error ? error.message : String(error);
-    return c.json({ success: false, error: message }, 500);
-  }
-});
-
 api.post('/submit-score', async (c) => {
   let payload: unknown;
   try {
@@ -518,7 +562,6 @@ api.post('/submit-score', async (c) => {
           rank: grade,
           hintsUsed: String(hintsUsed),
           time: String(durationSeconds),
-          shared: '0',
         });
         await redis.expire(dailyResultKey, DAILY_KEY_TTL_SECONDS);
     }

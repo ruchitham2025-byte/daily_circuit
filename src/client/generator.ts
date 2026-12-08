@@ -4,7 +4,7 @@ import { solve } from './solver.ts';
 export type GeneratedLevel = Puzzle & {
   seed: number;
   difficulty: number;
-  lesson: 'voltage-decay' | 'booster' | 'splitter' | 'hazard' | 'budget' | 'advanced';
+  lesson: 'voltage-decay' | 'booster' | 'splitter' | 'hazard' | 'budget' | 'diode' | 'bridge' | 'advanced';
   placements: Placement[];
   targetCost: number;
 };
@@ -284,6 +284,10 @@ const createPlacements = (puzzle: Puzzle): Placement[] =>
     if (puzzle.boosters.includes(index)) {
       return { type: 4, rotation: 0, fixed: 'booster' };
     }
+    const diode = puzzle.diodes?.find((candidate) => candidate.index === index);
+    if (diode) {
+      return { type: 5, rotation: diode.rotation, fixed: 'diode' };
+    }
     if (puzzle.walls.includes(index)) return { type: 0, rotation: 0, fixed: 'wall' };
     if (puzzle.hazards.includes(index)) return { type: 4, rotation: 0, fixed: 'hazard' };
     return { type: 0, rotation: 0, fixed: 'none' };
@@ -299,7 +303,7 @@ const componentOptions = (
   placements: Placement[],
   index: number
 ): ComponentOption[] =>
-  [1, 2, 3].flatMap((type) =>
+  [1, 2, 3, 4].flatMap((type) =>
     Array.from({ length: 4 }, (_, rotation) => {
       const candidate = placements.slice();
       candidate[index] = { type, rotation, fixed: 'none' };
@@ -485,8 +489,33 @@ const createDailyLayout = (
   const routes: number[][] = [];
   const allRouteCells = new Set<number>([source]);
   for (const target of targets) {
-    const route = buildRoute(size, source, target, new Set([...blocked, ...hazards, ...allRouteCells]), random);
-    if (!route || route.length < 4) return null;
+    let route: number[] | null = null;
+    for (let routeAttempt = 0; routeAttempt < 12; routeAttempt += 1) {
+      const candidate = buildRoute(
+        size,
+        source,
+        target,
+        new Set([...blocked, ...hazards, ...allRouteCells]),
+        random
+      );
+      if (!candidate || candidate.length < 4) continue;
+      const hasStraightSegment = candidate.some((index, offset) => {
+        if (offset === 0 || offset === candidate.length - 1) return false;
+        const previous = candidate[offset - 1];
+        const next = candidate[offset + 1];
+        return (
+          previous !== undefined &&
+          next !== undefined &&
+          directionBetween(size, index, previous) ===
+            (directionBetween(size, index, next) + 2) % 4
+        );
+      });
+      if (routes.length > 0 || hasStraightSegment) {
+        route = candidate;
+        break;
+      }
+    }
+    if (!route) return null;
     for (const cell of route) allRouteCells.add(cell);
     routes.push(route);
   }
@@ -497,6 +526,26 @@ const createDailyLayout = (
     return null;
   }
 
+  const diodeRoute = routes[0];
+  if (!diodeRoute) return null;
+  const diodeIndex = diodeRoute.find((index, offset) => {
+    if (offset === 0 || offset === diodeRoute.length - 1) return false;
+    const previous = diodeRoute[offset - 1];
+    const next = diodeRoute[offset + 1];
+    return (
+      previous !== undefined &&
+      next !== undefined &&
+      directionBetween(size, index, previous) ===
+        (directionBetween(size, index, next) + 2) % 4
+    );
+  });
+  if (diodeIndex === undefined) return null;
+  const diodePrevious = diodeRoute[diodeRoute.indexOf(diodeIndex) - 1];
+  if (diodePrevious === undefined) return null;
+  const diode = {
+    index: diodeIndex,
+    rotation: directionBetween(size, diodeIndex, diodePrevious),
+  };
   const puzzle: Puzzle = {
     size,
     source,
@@ -504,6 +553,7 @@ const createDailyLayout = (
     boosters: [],
     walls: [...blocked],
     hazards: [...hazards],
+    diodes: [diode],
   };
   const placements = createPlacements(puzzle);
 
@@ -512,7 +562,10 @@ const createDailyLayout = (
     for (const cell of route.slice(1, -1)) allRouteInteriors.add(cell);
   }
   const boosterCount = Math.min(1 + Math.floor(difficulty / 12), 3);
-  const interiorArray = shuffled([...allRouteInteriors], random);
+  const interiorArray = shuffled(
+    [...allRouteInteriors].filter((index) => index !== diodeIndex),
+    random
+  );
   const boosters: number[] = [];
   for (let count = 0; count < Math.min(boosterCount, interiorArray.length); count += 1) {
     const cell = interiorArray[count];
@@ -553,6 +606,7 @@ const createDailyLayout = (
   for (const [index, adjacentCells] of neighbors) {
     if (index === source || targetSet.has(index)) continue;
     if (puzzle.boosters.includes(index)) continue;
+    if (puzzle.diodes?.some((diode) => diode.index === index)) continue;
 
     const requiredDirections = [...adjacentCells].map((neighbor) =>
       directionBetween(size, index, neighbor)
@@ -613,7 +667,7 @@ const createDailyLayout = (
     ...puzzle,
     seed,
     difficulty,
-    lesson: 'advanced',
+    lesson: 'diode',
     placements: solution,
     targetCost: solvedEvaluation.hardwareCost,
   };
